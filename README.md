@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/logo.jpg" alt="PiProbe" width="420" />
+  <img src="frontend/public/logo.jpg" alt="PiProbe" width="220" height="240" />
 </p>
 
 <h1 align="center">PiProbe</h1>
@@ -22,9 +22,7 @@
 
 > **Field rule:** *Never trust the browser for money.*  
 > Approve and complete every Pi payment on the server, against your own ledger — not against what the client claims.  
-> — PiProbe non‑negotiables · aligned with [Pi Platform docs](https://developers.minepi.com/docs)
 
----
 
 ## Signal strip
 
@@ -37,7 +35,6 @@
 | **AI scorecard** | Closed quest → OpenRouter free pool → themes + rolling `App.healthScore` |
 | **Ledger law** | After every move: `funded = held + paid + refunded + fee` |
 
----
 
 ## Three roles, one surface
 
@@ -214,7 +211,6 @@ Product / security build arc: **`mplan.md`**.
 
 Staging apps are for Sandbox. Listing on Mainnet needs a **separate** Production app — credentials are never reused across networks.
 
----
 
 ## Repo map
 
@@ -228,7 +224,6 @@ piprobe/
 └── mplan.md           Full build + security checklist
 ```
 
----
 
 ## License & marks
 
@@ -240,7 +235,4 @@ Pi Network marks belong to their owners. PiProbe is an independent app.
 
 <p align="center">
   <em>Touch the tile. Read the signal. Pay the Pioneer.</em><br />
-  <a href="https://developers.minepi.com/docs">developers.minepi.com/docs</a>
-  ·
-  <a href="https://sandbox.minepi.com/mobile-app-ui/app/piprobe-kjvv">Sandbox</a>
 </p>
