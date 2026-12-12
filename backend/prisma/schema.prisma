@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  DEV
+  TESTER
+  ADMIN
+}
+
+enum QuestStatus {
+  DRAFT
+  FUNDING
+  FUNDED
+  ACTIVE
+  CLOSED
+  CANCELLED
+}
+
+enum SubStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  AUTO_APPROVED
+  FLAGGED
+}
+
+enum PayoutStatus {
+  PENDING
+  SUBMITTED
+  COMPLETED
+  FAILED
+}
+
+enum LedgerType {
+  FUND
+  HOLD
+  PAY
+  REFUND
+  FEE
+}
+
+model User {
+  id            String        @id @default(cuid())
+  piUid         String        @unique
+  piUsername    String
+  walletAddress String?
+  role          Role[]
+  reputation    Int           @default(0)
+  level         Int           @default(1)
+  streak        Int           @default(0)
+  lastActiveAt  DateTime?
+  createdAt     DateTime      @default(now())
+  quests        Quest[]       @relation("DeveloperQuests")
+  apps          App[]
+  submissions   Submission[]
+  payouts       Payout[]
+  refunds       Refund[]
+  ledgerEntries LedgerEntry[]
+}
+
+model App {
+  id          String   @id @default(cuid())
+  name        String
+  url         String
+  ownerId     String
+  owner       User     @relation(fields: [ownerId], references: [id])
+  healthScore Float    @default(0)
+  createdAt   DateTime @default(now())
+  quests      Quest[]
+}
+
+model Quest {
+  id            String        @id @default(cuid())
+  appId         String
+  app           App           @relation(fields: [appId], references: [id])
+  developerId   String
+  developer     User          @relation("DeveloperQuests", fields: [developerId], references: [id])
+  title         String
+  instructions  String
+  category      String        @default("general")
+  slots         Int
+  rewardPerSlot Decimal       @db.Decimal(20, 7)
+  totalFunded   Decimal       @db.Decimal(20, 7)
+  platformFee   Decimal       @db.Decimal(20, 7)
+  status        QuestStatus
+  paymentId     String?       @unique
+  createdAt     DateTime      @default(now())
+  deadline      DateTime
+  submissions   Submission[]
+  ledgerEntries LedgerEntry[]
+  aiReport      AiReport?
+  refund        Refund?
+}
+
+model Submission {
+  id          String    @id @default(cuid())
+  questId     String
+  quest       Quest     @relation(fields: [questId], references: [id])
+  testerId    String
+  tester      User      @relation(fields: [testerId], references: [id])
+  stepsDone   String
+  issuesFound String
+  rating      Int
+  freeText    String
+  contentHash String
+  status      SubStatus
+  reviewedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  payout      Payout?
+
+  @@unique([questId, testerId])
+  @@index([contentHash])
+  @@index([status, createdAt])
+}
+
+model Payout {
+  id           String       @id @default(cuid())
+  userId       String
+  user         User         @relation(fields: [userId], references: [id])
+  submissionId String       @unique
+  submission   Submission   @relation(fields: [submissionId], references: [id])
+  amount       Decimal      @db.Decimal(20, 7)
+  paymentId    String?      @unique
+  txid         String?
+  status       PayoutStatus
+  createdAt    DateTime     @default(now())
+}
+
+model Refund {
+  id        String       @id @default(cuid())
+  questId   String       @unique
+  quest     Quest        @relation(fields: [questId], references: [id])
+  userId    String
+  user      User         @relation(fields: [userId], references: [id])
+  amount    Decimal      @db.Decimal(20, 7)
+  paymentId String?      @unique
+  txid      String?
+  status    PayoutStatus
+  createdAt DateTime     @default(now())
+}
+
+model LedgerEntry {
+  id        String     @id @default(cuid())
+  userId    String?
+  user      User?      @relation(fields: [userId], references: [id])
+  questId   String?
+  quest     Quest?     @relation(fields: [questId], references: [id])
+  type      LedgerType
+  amount    Decimal    @db.Decimal(20, 7)
+  createdAt DateTime   @default(now())
+
+  @@index([questId, type])
+}
+
+model AiReport {
+  id                 String   @id @default(cuid())
+  questId            String   @unique
+  quest              Quest    @relation(fields: [questId], references: [id])
+  summary            String
+  themes             Json
+  recommendedActions Json
+  healthDelta        Float
+  model              String
+  createdAt          DateTime @default(now())
+}

@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-outfit), "Avenir Next", sans-serif;
+  --font-serif: var(--font-fraunces), "Iowan Old Style", serif;
+  --color-paper: #f4efe4;
+  --color-ink: #1c1712;
+  --color-copper: #c24d1a;
+  --color-moss: #234237;
+  --color-line: #ddd4c4;
+  --color-card: #fffaf3;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+.serif {
+  font-family: var(--font-serif);
+}
+
+a {
+  color: inherit;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
