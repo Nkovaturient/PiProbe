@@ -12,6 +12,12 @@ const fraunces = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" });
 export const metadata = {
   title: "PiProbe",
   description: "Paid testing quests for Pi apps.",
+  icons: { icon: "/logo.jpg", apple: "/logo.jpg" },
+  openGraph: {
+    title: "PiProbe",
+    description: "Paid testing quests for Pi apps.",
+    images: ["/logo.jpg"],
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
