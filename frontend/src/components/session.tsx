@@ -8,6 +8,7 @@ import { signInWithPi } from "@/lib/pi";
 type SessionValue = {
   user: PublicUser | null;
   loading: boolean;
+  busy: boolean;
   error: string | null;
   refresh: () => Promise<void>;
   signIn: () => Promise<void>;
@@ -19,6 +20,7 @@ const SessionContext = createContext<SessionValue | null>(null);
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function refresh() {
@@ -34,21 +36,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   async function signIn() {
     setError(null);
+    setBusy(true);
     try {
-      await signInWithPi();
-      await refresh();
+      const session = await signInWithPi();
+      setUser(session.user);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Sign-in failed");
+    } finally {
+      setBusy(false);
     }
   }
 
   async function signOut() {
-    await api("/api/auth/logout", { method: "POST" });
-    setUser(null);
+    setError(null);
+    try {
+      await api("/api/auth/logout", { method: "POST" });
+    } catch {
+      setError("Sign-out failed on the server. Local view cleared.");
+    } finally {
+      setUser(null);
+    }
   }
 
   return (
-    <SessionContext.Provider value={{ user, loading, error, refresh, signIn, signOut }}>{children}</SessionContext.Provider>
+    <SessionContext.Provider value={{ user, loading, busy, error, refresh, signIn, signOut }}>{children}</SessionContext.Provider>
   );
 }
 

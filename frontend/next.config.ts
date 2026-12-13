@@ -1,7 +1,5 @@
 import type { NextConfig } from "next";
 
-const api = process.env.API_PROXY_TARGET ?? "http://127.0.0.1:4000";
-
 const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://sdk.minepi.com",
@@ -15,9 +13,6 @@ const csp = [
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@piprobe/shared"],
-  async rewrites() {
-    return [{ source: "/api/:path*", destination: `${api}/api/:path*` }];
-  },
   async headers() {
     return [
       {

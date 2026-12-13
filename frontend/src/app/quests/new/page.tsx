@@ -8,12 +8,24 @@ import { useSession } from "@/components/session";
 
 type AppRow = { id: string; name: string; url: string };
 
+const steps = ["App", "Brief", "Escrow"] as const;
+
 export default function NewQuestPage() {
   const router = useRouter();
   const { user } = useSession();
   const [apps, setApps] = useState<AppRow[]>([]);
+  const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [appId, setAppId] = useState("");
+  const [appName, setAppName] = useState("");
+  const [appUrl, setAppUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [instructions, setInstructions] = useState("");
+  const [category, setCategory] = useState<string>(QUEST_CATEGORIES[0]);
+  const [slots, setSlots] = useState("3");
+  const [rewardPerSlot, setReward] = useState("0.5");
+  const [deadline, setDeadline] = useState("");
 
   useEffect(() => {
     if (!user) return;
@@ -22,28 +34,64 @@ export default function NewQuestPage() {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load apps"));
   }, [user]);
 
-  async function onSubmit(form: FormData) {
+  if (!user) return <p className="viewport-page">Sign in with Pi before posting a quest.</p>;
+
+  const slotsN = Number(slots);
+  const rewardN = Number(rewardPerSlot);
+  const quote = Number.isFinite(slotsN) && Number.isFinite(rewardN) ? ((slotsN * rewardN * 110) / 100).toFixed(4) : "—";
+
+  function validAppUrl(value: string) {
+    try {
+      const url = new URL(value.trim());
+      return (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".");
+    } catch {
+      return false;
+    }
+  }
+
+  function next() {
+    if (step === 0 && !appId && !validAppUrl(appUrl)) {
+      setError("Enter a full app URL, such as https://example.pinet.com. The https:// hint is not a URL.");
+      return;
+    }
+    if (step === 0 && !appId && !appName.trim()) {
+      setError("Enter the app name.");
+      return;
+    }
+    if (step === 1 && (!title.trim() || !instructions.trim())) {
+      setError("Title and instructions are required.");
+      return;
+    }
+    setError(null);
+    setStep((value) => Math.min(value + 1, 2));
+  }
+
+  async function onSubmit() {
+    if (!deadline) {
+      setError("Set a deadline.");
+      return;
+    }
     setPending(true);
     setError(null);
     try {
-      let appId = String(form.get("appId") ?? "");
-      if (!appId) {
+      let chosen = appId;
+      if (!chosen) {
         const created = await api<{ app: AppRow }>("/api/apps", {
           method: "POST",
-          body: JSON.stringify({ name: form.get("appName"), url: form.get("appUrl") }),
+          body: JSON.stringify({ name: appName, url: appUrl }),
         });
-        appId = created.app.id;
+        chosen = created.app.id;
       }
       const quest = await api<{ quest: { id: string } }>("/api/quests", {
         method: "POST",
         body: JSON.stringify({
-          appId,
-          title: form.get("title"),
-          instructions: form.get("instructions"),
-          category: form.get("category"),
-          slots: Number(form.get("slots")),
-          rewardPerSlot: String(form.get("rewardPerSlot")),
-          deadline: new Date(String(form.get("deadline"))).toISOString(),
+          appId: chosen,
+          title,
+          instructions,
+          category,
+          slots: slotsN,
+          rewardPerSlot,
+          deadline: new Date(deadline).toISOString(),
         }),
       });
       router.push(`/quests/${quest.quest.id}`);
@@ -53,71 +101,102 @@ export default function NewQuestPage() {
     }
   }
 
-  if (!user) return <p>Sign in with Pi before posting a quest.</p>;
-
   return (
     <form
-      className="max-w-xl space-y-4 border border-line bg-card p-5"
+      className="viewport-page tray mx-auto flex max-w-xl flex-col gap-4 p-4"
       onSubmit={(event) => {
         event.preventDefault();
-        void onSubmit(new FormData(event.currentTarget));
+        if (step < 2) next();
+        else void onSubmit();
       }}
     >
-      <h1 className="text-3xl">New quest</h1>
-      <label className="block text-sm">
-        Existing app
-        <select className="mt-1 w-full border border-line bg-paper p-2" name="appId" defaultValue="">
-          <option value="">Create one below</option>
-          {apps.map((app) => (
-            <option key={app.id} value={app.id}>
-              {app.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="block text-sm">
-        App name
-        <input className="mt-1 w-full border border-line bg-paper p-2" name="appName" />
-      </label>
-      <label className="block text-sm">
-        App URL
-        <input className="mt-1 w-full border border-line bg-paper p-2" name="appUrl" placeholder="https://" />
-      </label>
-      <label className="block text-sm">
-        Title
-        <input className="mt-1 w-full border border-line bg-paper p-2" name="title" required />
-      </label>
-      <label className="block text-sm">
-        Instructions
-        <textarea className="mt-1 w-full border border-line bg-paper p-2" name="instructions" required rows={5} />
-      </label>
-      <label className="block text-sm">
-        Category
-        <select className="mt-1 w-full border border-line bg-paper p-2" name="category">
-          {QUEST_CATEGORIES.map((category) => (
-            <option key={category}>{category}</option>
-          ))}
-        </select>
-      </label>
-      <div className="grid grid-cols-2 gap-3">
-        <label className="text-sm">
-          Slots
-          <input className="mt-1 w-full border border-line bg-paper p-2" name="slots" type="number" min={1} max={50} defaultValue={3} required />
-        </label>
-        <label className="text-sm">
-          Pi per slot
-          <input className="mt-1 w-full border border-line bg-paper p-2" name="rewardPerSlot" defaultValue="0.5" required />
-        </label>
+      <div>
+        <p className="text-xs font-semibold tracking-[0.16em] text-moss uppercase">New quest</p>
+        <h1 className="text-2xl">{steps[step]}</h1>
       </div>
-      <label className="block text-sm">
-        Deadline
-        <input className="mt-1 w-full border border-line bg-paper p-2" name="deadline" type="datetime-local" required />
-      </label>
-      <p className="text-sm text-moss">The charge is slots × reward × 1.10. You pay that total from your Pi wallet.</p>
+      <div className="meter" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step + 1} aria-label="Quest form progress">
+        <span style={{ width: `${((step + 1) / 3) * 100}%` }} />
+      </div>
+      <ol className="flex gap-3 text-xs">
+        {steps.map((label, index) => (
+          <li key={label} className={index === step ? "font-semibold text-moss" : "text-ink/70"}>
+            {index + 1}. {label}
+          </li>
+        ))}
+      </ol>
+      {step === 0 ? (
+        <div className="space-y-3">
+          <label className="block text-sm">
+            Existing app
+            <select value={appId} onChange={(event) => setAppId(event.target.value)}>
+              <option value="">Create one below</option>
+              {apps.map((app) => (
+                <option key={app.id} value={app.id}>
+                  {app.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="block text-sm">
+            App name
+            <input value={appName} onChange={(event) => setAppName(event.target.value)} />
+          </label>
+          <label className="block text-sm">
+            App URL
+            <input value={appUrl} onChange={(event) => setAppUrl(event.target.value)} placeholder="https://" />
+          </label>
+        </div>
+      ) : null}
+      {step === 1 ? (
+        <div className="space-y-3">
+          <label className="block text-sm">
+            Title
+            <input value={title} onChange={(event) => setTitle(event.target.value)} required />
+          </label>
+          <label className="block text-sm">
+            Instructions
+            <textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} required rows={4} />
+          </label>
+          <label className="block text-sm">
+            Category
+            <select value={category} onChange={(event) => setCategory(event.target.value)}>
+              {QUEST_CATEGORIES.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+      ) : null}
+      {step === 2 ? (
+        <div className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="text-sm">
+              Slots
+              <input value={slots} onChange={(event) => setSlots(event.target.value)} type="number" min={1} max={50} required />
+            </label>
+            <label className="text-sm">
+              Pi per slot
+              <input value={rewardPerSlot} onChange={(event) => setReward(event.target.value)} required />
+            </label>
+          </div>
+          <label className="block text-sm">
+            Deadline
+            <input value={deadline} onChange={(event) => setDeadline(event.target.value)} type="datetime-local" required />
+          </label>
+          <p className="text-sm">Charge preview {quote} Pi. The server quotes the same slots × reward × 1.10 when you fund.</p>
+        </div>
+      ) : null}
       {error ? <p className="text-sm text-copper">{error}</p> : null}
-      <button className="bg-copper px-4 py-2 text-paper" disabled={pending} type="submit">
-        {pending ? "Creating…" : "Create draft"}
-      </button>
+      <div className="mt-auto flex gap-2">
+        {step > 0 ? (
+          <button className="nav-pill px-4 py-2 text-sm" type="button" onClick={() => setStep((value) => value - 1)}>
+            Back
+          </button>
+        ) : null}
+        <button className="key text-sm" disabled={pending} type="submit">
+          {step < 2 ? "Continue" : pending ? "Creating…" : "Create draft"}
+        </button>
+      </div>
     </form>
   );
 }

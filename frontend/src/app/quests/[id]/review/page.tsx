@@ -31,12 +31,12 @@ export default function ReviewPage() {
   }, [params.id]);
 
   return (
-    <div className="space-y-4">
-      <h1 className="text-3xl">Review</h1>
+    <div className="viewport-page space-y-3">
+      <h1 className="text-2xl">Review</h1>
       {error ? <p className="text-sm text-copper">{error}</p> : null}
       {rows.length === 0 ? <p className="text-sm">No submissions yet.</p> : null}
       {rows.map((row) => (
-        <article key={row.id} className="space-y-2 border border-line bg-card p-4 text-sm">
+        <article key={row.id} className="tray space-y-2 p-4 text-sm">
           <p>
             {row.tester.piUsername} · level {row.tester.level} · rep {row.tester.reputation} · {row.status} · rating {row.rating}
           </p>
@@ -51,10 +51,10 @@ export default function ReviewPage() {
           ) : null}
           {row.status === "PENDING" || row.status === "FLAGGED" ? (
             <div className="flex gap-2">
-              <button className="bg-moss px-3 py-1 text-paper" type="button" onClick={() => decide(row.id, "approve", load, setError)}>
+              <button className="key text-sm" type="button" onClick={() => decide(row.id, "approve", load, setError)}>
                 Approve and pay
               </button>
-              <button className="border border-ink px-3 py-1" type="button" onClick={() => decide(row.id, "reject", load, setError)}>
+              <button className="nav-pill px-3 py-1 text-sm" type="button" onClick={() => decide(row.id, "reject", load, setError)}>
                 Reject
               </button>
             </div>

@@ -8,8 +8,14 @@ export class ApiError extends Error {
 }
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const method = init?.method?.toUpperCase() ?? "GET";
+  let body = init?.body;
+  if (body == null && method !== "GET" && method !== "HEAD") {
+    body = "{}";
+  }
   const response = await fetch(path, {
     ...init,
+    body,
     credentials: "include",
     headers: {
       "content-type": "application/json",

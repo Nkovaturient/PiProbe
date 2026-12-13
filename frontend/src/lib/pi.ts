@@ -1,5 +1,6 @@
 "use client";
 
+import type { PublicUser } from "@piprobe/shared";
 import { api } from "./api";
 
 type PiPayment = { identifier: string; transaction?: { txid?: string } | null };
@@ -30,10 +31,23 @@ declare global {
 const SCOPES = ["username", "payments", "wallet_address"];
 let booted = false;
 
+/** Pi Sandbox loads your dev URL with ?sandbox=true and embeds it on sandbox.minepi.com. */
+export function piSandboxMode(): boolean {
+  if (typeof window === "undefined") {
+    return process.env.NEXT_PUBLIC_PI_SANDBOX !== "false";
+  }
+  if (window.location.search.includes("sandbox=true")) return true;
+  if (document.referrer.includes("sandbox.minepi.com")) return true;
+  return process.env.NEXT_PUBLIC_PI_SANDBOX !== "false";
+}
+
 export function bootPi() {
-  if (!window.Pi || booted) return Boolean(window.Pi);
-  window.Pi.init({ version: "2.0", sandbox: process.env.NEXT_PUBLIC_PI_SANDBOX !== "false" });
-  booted = true;
+  if (!window.Pi) return false;
+  const sandbox = piSandboxMode();
+  if (!booted) {
+    window.Pi.init({ version: "2.0", sandbox });
+    booted = true;
+  }
   return true;
 }
 
@@ -45,7 +59,7 @@ export async function signInWithPi() {
   const auth = await window.Pi.authenticate(SCOPES, (payment) => {
     incomplete = payment;
   });
-  await api("/api/auth/session", {
+  const session = await api<{ user: PublicUser }>("/api/auth/session", {
     method: "POST",
     body: JSON.stringify({ accessToken: auth.accessToken }),
   });
@@ -56,6 +70,7 @@ export async function signInWithPi() {
       body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction?.txid }),
     });
   }
+  return session;
 }
 
 export function fundQuest(quest: { id: string; title: string; totalFunded: string }) {

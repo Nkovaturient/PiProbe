@@ -33,23 +33,23 @@ export default function QuestPage() {
   const mine = user?.id === quest.developerId;
 
   return (
-    <article className="space-y-6">
+    <article className="viewport-page space-y-4">
       <header>
         <p className="text-sm text-moss">
           <Link href={`/apps/${quest.appId}`}>{quest.appName}</Link> · {quest.category}
         </p>
-        <h1 className="text-4xl">{quest.title}</h1>
+        <h1 className="text-3xl">{quest.title}</h1>
         <p className="mt-2 text-sm">
           {quest.status} · {quest.rewardPerSlot} Pi per slot · {quest.slotsTaken}/{quest.slots} · fee {quest.platformFee} Pi ·
           total {quest.totalFunded} Pi
         </p>
       </header>
-      <p className="whitespace-pre-wrap border border-line bg-card p-4 text-sm leading-6">{quest.instructions}</p>
+      <p className="tray whitespace-pre-wrap p-4 text-sm leading-6">{quest.instructions}</p>
       {message ? <p className="text-sm text-copper">{message}</p> : null}
       {mine && (quest.status === "DRAFT" || quest.status === "FUNDING") ? (
         <div className="flex gap-3">
           <button
-            className="bg-ink px-4 py-2 text-paper"
+            className="key"
             type="button"
             onClick={() => {
               setMessage(null);
@@ -64,7 +64,7 @@ export default function QuestPage() {
             Fund {quest.totalFunded} Pi
           </button>
           <button
-            className="border border-ink px-4 py-2"
+            className="nav-pill px-4 py-2"
             type="button"
             onClick={() => {
               api(`/api/quests/${quest.id}/cancel`, { method: "POST" })
@@ -93,7 +93,7 @@ export default function QuestPage() {
       ) : null}
       {mine && quest.status === "ACTIVE" ? (
         <button
-          className="border border-ink px-4 py-2 text-sm"
+          className="nav-pill px-4 py-2 text-sm"
           type="button"
           onClick={() => {
             api(`/api/quests/${quest.id}/close`, { method: "POST" })
@@ -121,7 +121,7 @@ function SubmissionForm({
   if (existing) return <p className="text-sm">Your submission is {existing}.</p>;
   return (
     <form
-      className="space-y-3 border border-line bg-card p-4"
+      className="tray space-y-3 p-4"
       onSubmit={(event) => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -138,7 +138,7 @@ function SubmissionForm({
           .catch((err: unknown) => setError(err instanceof Error ? err.message : "Submit failed"));
       }}
     >
-      <h2 className="text-2xl">Submit findings</h2>
+      <h2 className="text-xl">Submit findings</h2>
       <textarea className="w-full border border-line bg-paper p-2" name="stepsDone" placeholder="Steps you followed" required rows={3} />
       <textarea className="w-full border border-line bg-paper p-2" name="issuesFound" placeholder="Issues you found" required rows={3} />
       <input className="w-full border border-line bg-paper p-2" name="freeText" placeholder="Anything else" />
@@ -147,7 +147,7 @@ function SubmissionForm({
         <input className="mt-1 w-24 border border-line bg-paper p-2" name="rating" type="number" min={1} max={5} defaultValue={3} required />
       </label>
       {error ? <p className="text-sm text-copper">{error}</p> : null}
-      <button className="bg-moss px-4 py-2 text-paper" type="submit">
+      <button className="key" type="submit">
         Submit
       </button>
     </form>

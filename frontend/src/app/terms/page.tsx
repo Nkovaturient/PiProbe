@@ -1,7 +1,7 @@
 export default function TermsPage() {
   return (
-    <article className="max-w-2xl space-y-4 text-sm leading-6">
-      <h1 className="text-4xl">Terms</h1>
+    <article className="viewport-page mx-auto max-w-2xl space-y-4 text-sm leading-6">
+      <h1 className="text-3xl">Terms</h1>
       <p>
         PiProbe is an independent testing guild run by Neha Kumari, Pioneer @nkqwerty711. It is not Pi Network, and it
         does not use the Pi logo. Pi Network names and marks belong to their owners.

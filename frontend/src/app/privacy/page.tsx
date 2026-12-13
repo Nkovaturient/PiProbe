@@ -1,7 +1,7 @@
 export default function PrivacyPage() {
   return (
-    <article className="max-w-2xl space-y-4 text-sm leading-6">
-      <h1 className="text-4xl">Privacy</h1>
+    <article className="viewport-page mx-auto max-w-2xl space-y-4 text-sm leading-6">
+      <h1 className="text-3xl">Privacy</h1>
       <p>PiProbe is operated by Neha Kumari, Pioneer @nkqwerty711.</p>
       <p>
         We store the Pi uid and username returned by Pi Platform /me, and the wallet address only after you grant the

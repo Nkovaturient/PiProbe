@@ -23,13 +23,13 @@ export default function AdminPage() {
   if (error) return <p className="text-copper">{error}</p>;
   if (!data) return <p>Loading admin…</p>;
   return (
-    <div className="space-y-8 text-sm">
-      <h1 className="text-3xl">Admin</h1>
+    <div className="viewport-page space-y-6 text-sm">
+      <h1 className="text-2xl">Admin</h1>
       <section>
         <h2 className="text-2xl">Ledger</h2>
         <ul className="mt-2 space-y-2">
           {data.ledger.map((row) => (
-            <li key={row.id} className="border border-line bg-card p-3">
+            <li key={row.id} className="tray p-3">
               {row.title} · {row.status} · {row.balanced ? "balanced" : "UNBALANCED"} · funded {row.funded} · held {row.held} ·
               paid {row.paid} · refunded {row.refunded} · fee {row.fee}
             </li>

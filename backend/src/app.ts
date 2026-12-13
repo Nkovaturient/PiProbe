@@ -52,7 +52,7 @@ async function sendSession(reply: FastifyReply, userId: string) {
   reply.setCookie(SESSION, token, {
     httpOnly: true,
     secure: getConfig().cookieSecure,
-    sameSite: "strict",
+    sameSite: "lax",
     path: "/",
     maxAge: 60 * 60 * 12,
   });
@@ -130,7 +130,13 @@ export async function buildApp() {
   });
 
   app.post("/api/auth/logout", async (_request, reply) => {
-    reply.clearCookie(SESSION, { path: "/" });
+    const config = getConfig();
+    reply.clearCookie(SESSION, {
+      path: "/",
+      httpOnly: true,
+      secure: config.cookieSecure,
+      sameSite: "lax",
+    });
     return { ok: true };
   });
 

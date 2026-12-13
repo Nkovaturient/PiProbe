@@ -11,3 +11,4 @@ backend/prisma/*.db
 pro.md
 mplan.md
 RUNBOOK.md
+frontend/tsconfig.tsbuildinfo
