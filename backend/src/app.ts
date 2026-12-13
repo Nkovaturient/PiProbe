@@ -324,6 +324,6 @@ export async function start() {
   } catch {
     app.log.error("Postgres is unreachable. Check DATABASE_URL.");
   }
-  await app.listen({ host: "127.0.0.1", port: getConfig().port });
+  await app.listen({ host: "0.0.0.0", port: getConfig().port });
   startJobs();
 }
