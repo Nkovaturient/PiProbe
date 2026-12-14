@@ -17,6 +17,7 @@ import {
   createQuest,
   getQuest,
   ledgerForQuest,
+  listMyDrafts,
   listQuests,
   approveQuestPayment,
   completeQuestPayment,
@@ -42,6 +43,14 @@ function rateLimit(key: string, limit: number, windowMs: number) {
   hits.set(key, recent);
 }
 
+const sessionCookie = {
+  httpOnly: true,
+  secure: true,
+  sameSite: "none" as const,
+  partitioned: true,
+  path: "/",
+};
+
 async function sendSession(reply: FastifyReply, userId: string) {
   const token = await new SignJWT({})
     .setProtectedHeader({ alg: "HS256" })
@@ -50,10 +59,7 @@ async function sendSession(reply: FastifyReply, userId: string) {
     .setExpirationTime("12h")
     .sign(getConfig().jwtSecret);
   reply.setCookie(SESSION, token, {
-    httpOnly: true,
-    secure: getConfig().cookieSecure,
-    sameSite: "lax",
-    path: "/",
+    ...sessionCookie,
     maxAge: 60 * 60 * 12,
   });
 }
@@ -130,13 +136,7 @@ export async function buildApp() {
   });
 
   app.post("/api/auth/logout", async (_request, reply) => {
-    const config = getConfig();
-    reply.clearCookie(SESSION, {
-      path: "/",
-      httpOnly: true,
-      secure: config.cookieSecure,
-      sameSite: "lax",
-    });
+    reply.clearCookie(SESSION, sessionCookie);
     return { ok: true };
   });
 
@@ -187,6 +187,11 @@ export async function buildApp() {
       })
       .parse(request.body);
     return { quest: await createQuest(user, body) };
+  });
+
+  app.get("/api/quests/mine", async (request) => {
+    const user = await requireDbUser(request.userId);
+    return { quests: await listMyDrafts(user.id) };
   });
 
   app.get("/api/quests/:id", async (request) => {
@@ -250,20 +255,20 @@ export async function buildApp() {
 
   app.post("/api/payments/approve", async (request) => {
     const user = await requireDbUser(request.userId);
-    const body = z.object({ paymentId: z.string().min(4) }).parse(request.body);
-    return approveQuestPayment(user, body.paymentId);
+    const body = z.object({ paymentId: z.string().min(4), questId: z.string().min(1) }).parse(request.body);
+    return approveQuestPayment(user, body.paymentId, body.questId);
   });
 
   app.post("/api/payments/complete", async (request) => {
     const user = await requireDbUser(request.userId);
-    const body = z.object({ paymentId: z.string().min(4), txid: z.string().min(8) }).parse(request.body);
-    return completeQuestPayment(user, body.paymentId, body.txid);
+    const body = z.object({ paymentId: z.string().min(4), txid: z.string().min(8), questId: z.string().min(1) }).parse(request.body);
+    return completeQuestPayment(user, body.paymentId, body.txid, body.questId);
   });
 
   app.post("/api/payments/incomplete", async (request) => {
     const user = await requireDbUser(request.userId);
-    const body = z.object({ paymentId: z.string().min(4), txid: z.string().min(8).optional() }).parse(request.body);
-    return resumeIncomplete(user, body.paymentId, body.txid);
+    const body = z.object({ paymentId: z.string().min(4), txid: z.string().min(8).optional(), questId: z.string().min(1).optional() }).parse(request.body);
+    return resumeIncomplete(user, body.paymentId, body.txid, body.questId);
   });
 
   app.get("/api/admin/overview", async (request) => {

@@ -1,5 +1,5 @@
 import { Prisma, type Payout } from "@prisma/client";
-import { formatPi } from "@piprobe/shared";
+import { formatPi, type PiNetwork } from "@piprobe/shared";
 import { prisma } from "../db.js";
 import { HttpError } from "../errors.js";
 import { withLock } from "../lock.js";
@@ -13,6 +13,7 @@ import {
   incompleteA2UPayments,
   submitA2UPayment,
 } from "../pi/a2u.js";
+import { asPiNetwork, requirePayoutSecrets } from "../pi/credentials.js";
 import { metaString, type PiPayment } from "../pi/types.js";
 
 export async function paySubmission(submissionId: string): Promise<Payout> {
@@ -26,17 +27,17 @@ export async function paySubmission(submissionId: string): Promise<Payout> {
       throw new HttpError(409, "Only approved submissions are paid");
     }
     if (submission.payout?.status === "COMPLETED") return submission.payout;
-    if (!a2uConfigured()) throw new HttpError(503, "Set PI_NETWORK_API_KEY and PI_WALLET_SEED before payouts");
-
+    const network = asPiNetwork(submission.quest.network);
     const payout = submission.payout ?? (await createPayoutRow(submission.id, submission.testerId, textMoney(submission.quest.rewardPerSlot)));
     if (payout.status === "COMPLETED") return payout;
+    requirePayoutSecrets(network);
     const amount = textMoney(payout.amount);
     let paymentId = payout.paymentId;
     if (!paymentId) {
-      const hanging = (await incompleteA2UPayments()).find((payment) => metaString(payment.metadata, "submissionId") === submissionId);
+      const hanging = (await incompleteA2UPayments(network)).find((payment) => metaString(payment.metadata, "submissionId") === submissionId);
       paymentId =
         hanging?.identifier ??
-        (await createA2UPayment({
+        (await createA2UPayment(network, {
           amount: Number(amount),
           memo: "PiProbe reward",
           metadata: { submissionId },
@@ -48,12 +49,12 @@ export async function paySubmission(submissionId: string): Promise<Payout> {
 
     let txid = payout.txid;
     if (!txid) {
-      const existing = await readPayment(paymentId);
+      const existing = await readPayment(network, paymentId);
       txid = existing?.transaction?.txid ?? null;
     }
     if (!txid) {
       try {
-        txid = await submitA2UPayment(paymentId);
+        txid = await submitA2UPayment(network, paymentId);
       } catch (error) {
         txid = readExistingTxid(error);
         if (!txid) {
@@ -66,7 +67,7 @@ export async function paySubmission(submissionId: string): Promise<Payout> {
       logPayment({ paymentId, questId: submission.questId, submissionId, status: "payout_submitted" });
     }
 
-    const completed = await completeA2UPayment(paymentId, txid);
+    const completed = await completeA2UPayment(network, paymentId, txid);
     if (!completed.status.developer_completed) {
       await prisma.payout.update({ where: { id: payout.id }, data: { status: "FAILED", txid } });
       throw new HttpError(502, "Pi payout was not completed");
@@ -109,9 +110,9 @@ async function createPayoutRow(submissionId: string, userId: string, amount: str
   }
 }
 
-async function readPayment(paymentId: string): Promise<PiPayment | null> {
+async function readPayment(network: PiNetwork, paymentId: string): Promise<PiPayment | null> {
   try {
-    return await getA2UPayment(paymentId);
+    return await getA2UPayment(network, paymentId);
   } catch {
     return null;
   }
@@ -128,7 +129,6 @@ function readExistingTxid(error: unknown): string | null {
 }
 
 export async function reconcilePayouts(): Promise<number> {
-  if (!a2uConfigured()) return 0;
   const due = await prisma.payout.findMany({ where: { status: { in: ["PENDING", "SUBMITTED", "FAILED"] } } });
   let moved = 0;
   for (const payout of due) {
@@ -142,6 +142,6 @@ export async function reconcilePayouts(): Promise<number> {
   return moved;
 }
 
-export function payerConfigured(): boolean {
-  return a2uConfigured();
+export function payerConfigured(network: PiNetwork): boolean {
+  return a2uConfigured(network);
 }

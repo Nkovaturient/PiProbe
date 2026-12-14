@@ -45,6 +45,11 @@ enum LedgerType {
   FEE
 }
 
+enum PiNetwork {
+  TESTNET
+  MAINNET
+}
+
 model User {
   id            String        @id @default(cuid())
   piUid         String        @unique
@@ -89,6 +94,7 @@ model Quest {
   totalFunded   Decimal       @db.Decimal(20, 7)
   platformFee   Decimal       @db.Decimal(20, 7)
   status        QuestStatus
+  network       PiNetwork     @default(TESTNET)
   paymentId     String?       @unique
   createdAt     DateTime      @default(now())
   deadline      DateTime

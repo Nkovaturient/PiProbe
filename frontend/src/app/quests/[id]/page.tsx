@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { QuestView, SubStatus } from "@piprobe/shared";
+import { missingPaymentKeyMessage, type QuestView, type SubStatus } from "@piprobe/shared";
+import { questKindLabel } from "@piprobe/shared/models";
 import { api } from "@/lib/api";
 import { fundQuest } from "@/lib/pi";
 import { useSession } from "@/components/session";
@@ -31,18 +32,30 @@ export default function QuestPage() {
   if (!data) return <p>Loading quest…</p>;
   const { quest } = data;
   const mine = user?.id === quest.developerId;
+  const funded = quest.status === "FUNDED" || quest.status === "ACTIVE" || quest.status === "CLOSED";
 
   return (
     <article className="viewport-page space-y-4">
       <header>
-        <p className="text-sm text-moss">
-          <Link href={`/apps/${quest.appId}`}>{quest.appName}</Link> · {quest.category}
-        </p>
         <h1 className="text-3xl">{quest.title}</h1>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Link href={`/apps/${quest.appId}`} className="glass-pill">
+            <span>App</span>
+            {quest.appName}
+          </Link>
+          <p className="glass-pill">
+            <span>Type</span>
+            {questKindLabel(quest.category)}
+          </p>
+          <p className="glass-pill">
+            <span>Pay</span>
+            {quest.rewardPerSlot} Pi each
+          </p>
+        </div>
         <p className="mt-2 text-sm">
-          {quest.status} · {quest.rewardPerSlot} Pi per slot · {quest.slotsTaken}/{quest.slots} · fee {quest.platformFee} Pi ·
-          total {quest.totalFunded} Pi
+          {quest.slotsTaken} of {quest.slots} testers · paid after approval, or after 72 hours
         </p>
+        {quest.fundingConfigured ? null : <p className="mt-1 text-sm text-copper">{missingPaymentKeyMessage(quest.network)}</p>}
       </header>
       <p className="tray whitespace-pre-wrap p-4 text-sm leading-6">{quest.instructions}</p>
       {message ? <p className="text-sm text-copper">{message}</p> : null}
@@ -72,12 +85,12 @@ export default function QuestPage() {
                 .catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Cancel failed"));
             }}
           >
-            Cancel
+            Delete
           </button>
         </div>
       ) : null}
-      {mine ? (
-        <Link className="text-sm underline" href={`/quests/${quest.id}/review`}>
+      {mine && funded ? (
+        <Link className="key text-sm" href={`/quests/${quest.id}/review`}>
           Review submissions
         </Link>
       ) : null}

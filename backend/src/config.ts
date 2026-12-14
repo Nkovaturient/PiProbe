@@ -2,6 +2,8 @@ export type AppConfig = {
   jwtSecret: Uint8Array;
   piApiKey: string | null;
   walletSeed: string | null;
+  piMainnetApiKey: string | null;
+  piMainnetWalletSeed: string | null;
   openrouterKey: string | null;
   appBaseUrl: string;
   adminPiUid: string | null;
@@ -34,6 +36,8 @@ export function getConfig(): AppConfig {
     jwtSecret: new TextEncoder().encode(jwt),
     piApiKey: nonempty("PI_NETWORK_API_KEY", "PI_API_KEY"),
     walletSeed: nonempty("PI_WALLET_SEED", "PI_WALLET_PRIVATE_SEED"),
+    piMainnetApiKey: nonempty("PI_MAINNET_API_KEY"),
+    piMainnetWalletSeed: nonempty("PI_MAINNET_WALLET_SEED"),
     openrouterKey: nonempty("OPENROUTER_API_KEY", "openrouter_API_KEY"),
     appBaseUrl,
     adminPiUid: nonempty("ADMIN_PI_UID"),
@@ -48,6 +52,8 @@ export function secretFlags() {
   return {
     piApiKey: Boolean(config.piApiKey),
     walletSeed: Boolean(config.walletSeed),
+    piMainnetApiKey: Boolean(config.piMainnetApiKey),
+    piMainnetWalletSeed: Boolean(config.piMainnetWalletSeed),
     openrouter: Boolean(config.openrouterKey),
   };
 }

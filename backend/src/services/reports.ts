@@ -160,6 +160,14 @@ async function modelReport(
   return null;
 }
 
+function featureLines(instructions: string): string[] {
+  return instructions
+    .split("\n")
+    .map((line) => line.replace(/\*\*/g, "").replace(/^[\s*\-–—]+/, "").trim())
+    .filter((line) => line.length > 0)
+    .slice(0, 8);
+}
+
 export async function scorecard(appId: string) {
   const app = await prisma.app.findUnique({ where: { id: appId } });
   if (!app) return null;
@@ -184,9 +192,20 @@ export async function scorecard(appId: string) {
     }
   }
   const questCount = await prisma.quest.count({ where: { appId, status: { in: ["ACTIVE", "CLOSED", "FUNDED"] } } });
+  const briefs = await prisma.quest.findMany({
+    where: { appId, status: { not: "CANCELLED" } },
+    select: { title: true, instructions: true },
+    orderBy: { createdAt: "desc" },
+    take: 6,
+  });
+  const features = briefs.flatMap((quest) => {
+    const lines = featureLines(quest.instructions);
+    return lines.length === 0 ? [] : [{ title: quest.title, lines }];
+  });
   return {
     app: { id: app.id, name: app.name, url: app.url, healthScore: app.healthScore },
     questCount,
+    features,
     themes: [...merged.values()].sort((a, b) => b.frequency - a.frequency).slice(0, 8),
   };
 }

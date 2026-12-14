@@ -6,8 +6,10 @@ import {
   computeReputation,
   effectiveStreak,
   formatPi,
+  fundingSessionBlock,
   ledgerBalances,
   levelForReputation,
+  missingPaymentKeyMessage,
   modelOrder,
   nextStreak,
   parsePi,
@@ -81,6 +83,17 @@ test("short and duplicate submissions are flagged and still stored as flagged", 
   assert.deepEqual(assessSubmission({ ...draft, stepsDone: "too short" }, []), { status: "FLAGGED", reason: "too_short" });
   const hash = submissionHash(draft);
   assert.deepEqual(assessSubmission(draft, [hash]), { status: "FLAGGED", reason: "duplicate" });
+});
+
+test("a quest network stays on its own payment key", () => {
+  assert.equal(missingPaymentKeyMessage("TESTNET").includes("PI_NETWORK_API_KEY"), true);
+  assert.equal(missingPaymentKeyMessage("TESTNET").includes("PI_MAINNET_API_KEY"), false);
+  assert.equal(missingPaymentKeyMessage("MAINNET").includes("PI_MAINNET_API_KEY"), true);
+  assert.equal(missingPaymentKeyMessage("MAINNET").includes("PI_NETWORK_API_KEY"), false);
+  assert.equal(fundingSessionBlock("TESTNET", true), null);
+  assert.equal(fundingSessionBlock("MAINNET", false), null);
+  assert.equal(typeof fundingSessionBlock("MAINNET", true), "string");
+  assert.equal(typeof fundingSessionBlock("TESTNET", false), "string");
 });
 
 test("free model order rotates and always ends on the router fallback", () => {

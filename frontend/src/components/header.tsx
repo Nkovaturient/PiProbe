@@ -1,21 +1,36 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useSession } from "./session";
 
 const links = [
   { href: "/", label: "Quests", on: (path: string) => path === "/" || (path.startsWith("/quests/") && path !== "/quests/new") },
   { href: "/quests/new", label: "New quest", on: (path: string) => path.startsWith("/quests/new") },
-  { href: "/me", label: "My standing", on: (path: string) => path === "/me" },
+  { href: "/me", label: "Profile", on: (path: string) => path === "/me" },
 ];
 
 export function Header() {
   const path = usePathname();
+  const router = useRouter();
   const { user, loading, busy, signIn, signOut, error } = useSession();
   return (
     <header className="topbar">
       <div className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-2 px-3 py-2 md:grid-cols-[1fr_auto_1fr] md:px-5">
+        <div className="flex items-center gap-2">
+          {path !== "/" ? (
+            <button
+              className="nav-pill grid h-9 w-9 shrink-0 place-items-center"
+              type="button"
+              aria-label="Back"
+              onClick={() => {
+                if (window.history.length > 1) router.back();
+                else router.push("/");
+              }}
+            >
+              <BackIcon />
+            </button>
+          ) : null}
         <Link href="/" className="flex items-center gap-2.5">
           <span className="relative block h-14 w-[4.55rem] shrink-0 overflow-hidden rounded-2xl border-[2.5px] border-ink bg-white shadow-[0_3px_0_#0c3f3a] md:h-16 md:w-[5.2rem]">
             <img
@@ -26,6 +41,7 @@ export function Header() {
           </span>
           <span className="serif text-xl leading-none">PiProbe</span>
         </Link>
+        </div>
         <nav
           className="col-span-2 flex items-center justify-center gap-2 md:col-span-1 md:col-start-2 md:row-start-1"
           aria-label="Primary"
@@ -65,6 +81,14 @@ export function Header() {
       </div>
       {error ? <p className="px-5 pb-2 text-sm text-copper">{error}</p> : null}
     </header>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden className="shrink-0">
+      <path fill="currentColor" d="M7.8 2.3 2.1 8l5.7 5.7 1.1-1.1L5.1 8.8H14V7.2H5.1l3.8-3.8-1.1-1.1z" />
+    </svg>
   );
 }
 

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { QUEST_CATEGORIES } from "@piprobe/shared/models";
+import { QUEST_CATEGORIES, questKindLabel } from "@piprobe/shared/models";
 import { api } from "@/lib/api";
 import { useSession } from "@/components/session";
 
@@ -158,10 +158,12 @@ export default function NewQuestPage() {
             <textarea value={instructions} onChange={(event) => setInstructions(event.target.value)} required rows={4} />
           </label>
           <label className="block text-sm">
-            Category
+            Quest type
             <select value={category} onChange={(event) => setCategory(event.target.value)}>
               {QUEST_CATEGORIES.map((item) => (
-                <option key={item}>{item}</option>
+                <option key={item} value={item}>
+                  {questKindLabel(item)}
+                </option>
               ))}
             </select>
           </label>
@@ -171,11 +173,12 @@ export default function NewQuestPage() {
         <div className="space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <label className="text-sm">
-              Slots
+              Tester spots
               <input value={slots} onChange={(event) => setSlots(event.target.value)} type="number" min={1} max={50} required />
+              <span className="mt-1 block text-xs font-normal">One spot pays one tester.</span>
             </label>
             <label className="text-sm">
-              Pi per slot
+              Pi paid to each tester
               <input value={rewardPerSlot} onChange={(event) => setReward(event.target.value)} required />
             </label>
           </div>
@@ -183,7 +186,7 @@ export default function NewQuestPage() {
             Deadline
             <input value={deadline} onChange={(event) => setDeadline(event.target.value)} type="datetime-local" required />
           </label>
-          <p className="text-sm">Charge preview {quote} Pi. The server quotes the same slots × reward × 1.10 when you fund.</p>
+          <p className="text-sm">You pay {quote} Pi to open these spots. The 10% fee is included.</p>
         </div>
       ) : null}
       {error ? <p className="text-sm text-copper">{error}</p> : null}

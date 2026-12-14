@@ -1,9 +1,13 @@
 "use client";
 
-import type { PublicUser } from "@piprobe/shared";
+import { fundingSessionBlock, missingPaymentKeyMessage, type PiNetwork, type PublicUser } from "@piprobe/shared";
 import { api } from "./api";
 
-type PiPayment = { identifier: string; transaction?: { txid?: string } | null };
+type PiPayment = {
+  identifier: string;
+  transaction?: { txid?: string } | null;
+  metadata?: { questId?: unknown };
+};
 
 type PiSdk = {
   init: (config: { version: string; sandbox?: boolean }) => void;
@@ -65,19 +69,34 @@ export async function signInWithPi() {
   });
   if (incomplete) {
     const payment: PiPayment = incomplete;
+    const questId = typeof payment.metadata?.questId === "string" ? payment.metadata.questId : undefined;
     await api("/api/payments/incomplete", {
       method: "POST",
-      body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction?.txid }),
+      body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction?.txid, questId }),
     });
   }
   return session;
 }
 
-export function fundQuest(quest: { id: string; title: string; totalFunded: string }) {
+export function fundQuest(quest: {
+  id: string;
+  title: string;
+  totalFunded: string;
+  network: PiNetwork;
+  fundingConfigured: boolean;
+}) {
+  if (!quest.fundingConfigured) {
+    return Promise.reject(new Error(missingPaymentKeyMessage(quest.network)));
+  }
+  const blocked = fundingSessionBlock(quest.network, piSandboxMode());
+  if (blocked) return Promise.reject(new Error(blocked));
   if (!bootPi() || !window.Pi) {
     return Promise.reject(new Error("Open PiProbe in the Pi Sandbox to fund a quest."));
   }
   return new Promise<void>((resolve, reject) => {
+    const fail = (error: unknown) => {
+      reject(error instanceof Error ? error : new Error("Payment failed"));
+    };
     window.Pi?.createPayment(
       {
         amount: Number(quest.totalFunded),
@@ -85,15 +104,22 @@ export function fundQuest(quest: { id: string; title: string; totalFunded: strin
         metadata: { questId: quest.id },
       },
       {
-        onReadyForServerApproval: async (paymentId) => {
-          await api("/api/payments/approve", { method: "POST", body: JSON.stringify({ paymentId }) });
+        onReadyForServerApproval: (paymentId) => {
+          void api("/api/payments/approve", {
+            method: "POST",
+            body: JSON.stringify({ paymentId, questId: quest.id }),
+          }).catch(fail);
         },
-        onReadyForServerCompletion: async (paymentId, txid) => {
-          await api("/api/payments/complete", { method: "POST", body: JSON.stringify({ paymentId, txid }) });
-          resolve();
+        onReadyForServerCompletion: (paymentId, txid) => {
+          void api("/api/payments/complete", {
+            method: "POST",
+            body: JSON.stringify({ paymentId, txid, questId: quest.id }),
+          })
+            .then(() => resolve())
+            .catch(fail);
         },
         onCancel: () => reject(new Error("Payment cancelled")),
-        onError: (error) => reject(error instanceof Error ? error : new Error("Payment failed")),
+        onError: (error) => fail(error),
       },
     );
   });

@@ -15,6 +15,7 @@ import {
 import { prisma } from "../db.js";
 import { HttpError } from "../errors.js";
 import { textMoney } from "../money.js";
+import { apiKeyReady, asPiNetwork } from "../pi/credentials.js";
 
 const OCCUPYING: SubStatus[] = ["PENDING", "APPROVED", "AUTO_APPROVED", "FLAGGED"];
 
@@ -97,6 +98,8 @@ export async function toQuestView(quest: QuestRow): Promise<QuestView> {
     totalFunded: textMoney(quest.totalFunded),
     platformFee: textMoney(quest.platformFee),
     status: quest.status,
+    network: asPiNetwork(quest.network),
+    fundingConfigured: apiKeyReady(asPiNetwork(quest.network)),
     deadline: quest.deadline.toISOString(),
     createdAt: quest.createdAt.toISOString(),
   };

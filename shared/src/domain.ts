@@ -12,6 +12,63 @@ export type SubStatus = (typeof SUB_STATUSES)[number];
 export const PAYOUT_STATUSES = ["PENDING", "SUBMITTED", "COMPLETED", "FAILED"] as const;
 export type PayoutStatus = (typeof PAYOUT_STATUSES)[number];
 
+export const PI_NETWORKS = ["TESTNET", "MAINNET"] as const;
+export type PiNetwork = (typeof PI_NETWORKS)[number];
+
+export function piNetworkLabel(network: PiNetwork): string {
+  switch (network) {
+    case "TESTNET":
+      return "Testnet";
+    case "MAINNET":
+      return "Mainnet";
+    default: {
+      const unreachable: never = network;
+      return unreachable;
+    }
+  }
+}
+
+export function piNetworkNotice(network: PiNetwork): string {
+  switch (network) {
+    case "TESTNET":
+      return "Pioneers test this app on Pi Testnet. Funding and payouts use Test-Pi.";
+    case "MAINNET":
+      return "Pioneers test this app on Pi Mainnet. Funding and payouts move real Pi.";
+    default: {
+      const unreachable: never = network;
+      return unreachable;
+    }
+  }
+}
+
+export function missingPaymentKeyMessage(network: PiNetwork): string {
+  switch (network) {
+    case "TESTNET":
+      return "Set PI_NETWORK_API_KEY before Testnet payments";
+    case "MAINNET":
+      return "Set PI_MAINNET_API_KEY before Mainnet payments";
+    default: {
+      const unreachable: never = network;
+      return unreachable;
+    }
+  }
+}
+
+export function fundingSessionBlock(network: PiNetwork, sandbox: boolean): string | null {
+  switch (network) {
+    case "TESTNET":
+      return sandbox ? null : "This quest is on Pi Testnet. Open it in the Pi Sandbox to fund Test-Pi.";
+    case "MAINNET":
+      return sandbox
+        ? "This quest is on Pi Mainnet and moves real Pi. Open it outside the Sandbox to fund it."
+        : null;
+    default: {
+      const unreachable: never = network;
+      return unreachable;
+    }
+  }
+}
+
 export type PublicUser = {
   id: string;
   piUsername: string;
@@ -36,6 +93,8 @@ export type QuestView = {
   totalFunded: string;
   platformFee: string;
   status: QuestStatus;
+  network: PiNetwork;
+  fundingConfigured: boolean;
   deadline: string;
   createdAt: string;
 };
@@ -43,6 +102,7 @@ export type QuestView = {
 export type Scorecard = {
   app: { id: string; name: string; url: string; healthScore: number };
   questCount: number;
+  features: Array<{ title: string; lines: string[] }>;
   themes: Array<{ issue: string; frequency: number; severity: string }>;
 };
 

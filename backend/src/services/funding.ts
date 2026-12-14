@@ -5,6 +5,7 @@ import { HttpError } from "../errors.js";
 import { withLock } from "../lock.js";
 import { logPayment } from "../log.js";
 import { dec, textMoney, units } from "../money.js";
+import { asPiNetwork } from "../pi/credentials.js";
 import {
   approvePlatformPayment,
   cancelPlatformPayment,
@@ -73,6 +74,7 @@ export async function createQuest(
       totalFunded: dec(quote.total),
       platformFee: dec(quote.fee),
       status: "DRAFT",
+      network: "MAINNET",
       deadline,
     },
     include: questInclude,
@@ -117,13 +119,11 @@ export async function recordFunding(questId: string): Promise<void> {
   logPayment({ paymentId: undefined, questId, status: "funded" });
 }
 
-export async function approveQuestPayment(user: User, paymentId: string) {
-  const current = await getPlatformPayment(paymentId);
-  const questId = metaString(current.metadata, "questId");
-  if (!questId) throw new HttpError(409, "Payment is missing a quest");
+export async function approveQuestPayment(user: User, paymentId: string, questId: string) {
   return withLock(`quest:${questId}`, async () => {
     const quest = await ownedQuest(user, questId);
-    const payment = await getPlatformPayment(paymentId);
+    const network = asPiNetwork(quest.network);
+    const payment = await getPlatformPayment(network, paymentId);
     assertU2A(user, quest, payment);
     if (quest.paymentId && quest.paymentId !== paymentId) throw new HttpError(409, "Quest already has a payment");
     if (quest.status !== "DRAFT" && quest.status !== "FUNDING" && quest.status !== "ACTIVE") {
@@ -141,30 +141,28 @@ export async function approveQuestPayment(user: User, paymentId: string) {
       return { paymentId, status: "completed" };
     }
     if (!payment.status.developer_approved) {
-      await approvePlatformPayment(paymentId);
+      await approvePlatformPayment(network, paymentId);
       logPayment({ paymentId, questId: quest.id, status: "approved" });
     }
     return { paymentId, status: "approved" };
   });
 }
 
-export async function completeQuestPayment(user: User, paymentId: string, txid: string) {
-  const current = await getPlatformPayment(paymentId);
-  const questId = metaString(current.metadata, "questId");
-  if (!questId) throw new HttpError(409, "Payment is missing a quest");
+export async function completeQuestPayment(user: User, paymentId: string, txid: string, questId: string) {
   return withLock(`quest:${questId}`, async () => {
     const quest = await ownedQuest(user, questId);
     if (quest.paymentId !== paymentId) throw new HttpError(409, "Payment is not attached to this quest");
-    let payment = await getPlatformPayment(paymentId);
+    const network = asPiNetwork(quest.network);
+    let payment = await getPlatformPayment(network, paymentId);
     assertU2A(user, quest, payment);
     if (payment.transaction?.txid && payment.transaction.txid !== txid) {
       throw new HttpError(409, "Transaction id does not match this payment");
     }
     if (!payment.status.developer_completed) {
       if (!payment.status.developer_approved) {
-        payment = await approvePlatformPayment(paymentId);
+        payment = await approvePlatformPayment(network, paymentId);
       }
-      payment = await completePlatformPayment(paymentId, txid);
+      payment = await completePlatformPayment(network, paymentId, txid);
     }
     if (!payment.status.developer_completed) {
       logPayment({ paymentId, questId: quest.id, status: "complete_rejected" });
@@ -178,27 +176,32 @@ export async function completeQuestPayment(user: User, paymentId: string, txid: 
   });
 }
 
-export async function resumeIncomplete(user: User, paymentId: string, txid?: string) {
-  const payment = await getPlatformPayment(paymentId);
+export async function resumeIncomplete(user: User, paymentId: string, txid?: string, questId?: string) {
+  const linked = await prisma.quest.findUnique({ where: { paymentId } });
+  const id = linked?.id ?? questId;
+  if (!id) throw new HttpError(409, "Payment is missing a quest");
+  const quest = await prisma.quest.findUnique({ where: { id } });
+  if (!quest) throw new HttpError(404, "Quest not found");
+  const payment = await getPlatformPayment(asPiNetwork(quest.network), paymentId);
   if (payment.user_uid !== user.piUid) throw new HttpError(403, "This payment belongs to another Pioneer");
   if (payment.status.cancelled || payment.status.user_cancelled) {
-    const questId = metaString(payment.metadata, "questId");
-    if (!questId) return { paymentId, status: "cancelled" };
-    const quest = await prisma.quest.findUnique({ where: { id: questId } });
-    if (quest && quest.developerId === user.id && quest.status === "FUNDING") {
-      await prisma.quest.update({ where: { id: quest.id }, data: { status: "DRAFT", paymentId: null } });
-      logPayment({ paymentId, questId: quest.id, status: "cancelled" });
+    const metaQuestId = metaString(payment.metadata, "questId");
+    if (!metaQuestId) return { paymentId, status: "cancelled" };
+    const cancelled = await prisma.quest.findUnique({ where: { id: metaQuestId } });
+    if (cancelled && cancelled.developerId === user.id && cancelled.status === "FUNDING") {
+      await prisma.quest.update({ where: { id: cancelled.id }, data: { status: "DRAFT", paymentId: null } });
+      logPayment({ paymentId, questId: cancelled.id, status: "cancelled" });
     }
     return { paymentId, status: "cancelled" };
   }
-  const questId = metaString(payment.metadata, "questId");
-  if (payment.status.developer_completed && questId) {
-    await recordFunding(questId);
+  const metaQuestId = metaString(payment.metadata, "questId");
+  if (payment.status.developer_completed && metaQuestId) {
+    await recordFunding(metaQuestId);
     return { paymentId, status: "completed" };
   }
   const chainTx = txid || payment.transaction?.txid;
-  if (chainTx) return completeQuestPayment(user, paymentId, chainTx);
-  return approveQuestPayment(user, paymentId);
+  if (chainTx) return completeQuestPayment(user, paymentId, chainTx, quest.id);
+  return approveQuestPayment(user, paymentId, quest.id);
 }
 
 export async function cancelQuestPayment(user: User, questId: string) {
@@ -208,18 +211,28 @@ export async function cancelQuestPayment(user: User, questId: string) {
   }
   if (quest.paymentId) {
     try {
-      const payment = await cancelPlatformPayment(quest.paymentId);
+      const payment = await cancelPlatformPayment(asPiNetwork(quest.network), quest.paymentId);
       if (payment.status.developer_completed) {
         await recordFunding(quest.id);
         return { status: "completed" };
       }
     } catch (error) {
+      if (error instanceof HttpError && error.status === 503) throw error;
       if (!(error instanceof HttpError) || error.status < 400) throw error;
     }
   }
   await prisma.quest.update({ where: { id: quest.id }, data: { status: "CANCELLED" } });
   logPayment({ paymentId: quest.paymentId, questId: quest.id, status: "CANCELLED" });
   return { status: "cancelled" };
+}
+
+export async function listMyDrafts(userId: string) {
+  const quests = await prisma.quest.findMany({
+    where: { developerId: userId, status: { in: ["DRAFT", "FUNDING"] } },
+    include: questInclude,
+    orderBy: { createdAt: "desc" },
+  });
+  return Promise.all(quests.map((quest) => toQuestView(quest)));
 }
 
 export async function listQuests(filter: { status?: string; category?: string }) {
@@ -283,7 +296,7 @@ export async function reconcileFunding(): Promise<number> {
   for (const quest of open) {
     if (!quest.paymentId) continue;
     try {
-      const payment = await getPlatformPayment(quest.paymentId);
+      const payment = await getPlatformPayment(asPiNetwork(quest.network), quest.paymentId);
       const developer = await prisma.user.findUnique({ where: { id: quest.developerId } });
       if (!developer) continue;
       if (payment.status.developer_completed) {
@@ -294,7 +307,7 @@ export async function reconcileFunding(): Promise<number> {
         logPayment({ paymentId: quest.paymentId, questId: quest.id, status: "reopened" });
         resolved += 1;
       } else if (payment.transaction?.txid && payment.status.developer_approved) {
-        await completeQuestPayment(developer, quest.paymentId, payment.transaction.txid);
+        await completeQuestPayment(developer, quest.paymentId, payment.transaction.txid, quest.id);
         resolved += 1;
       }
     } catch (error) {

@@ -34,3 +34,22 @@ export function parseCategory(value: string): QuestCategory {
       return "general";
   }
 }
+
+export function questKindLabel(value: QuestCategory): string {
+  switch (value) {
+    case "general":
+      return "General";
+    case "onboarding":
+      return "Onboarding";
+    case "payments":
+      return "Payments";
+    case "ux":
+      return "UX";
+    case "bugs":
+      return "Bugs";
+    default: {
+      const unreachable: never = value;
+      return unreachable;
+    }
+  }
+}

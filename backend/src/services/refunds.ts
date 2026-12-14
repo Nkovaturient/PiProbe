@@ -4,6 +4,7 @@ import { prisma } from "../db.js";
 import { logPayment } from "../log.js";
 import { dec, textMoney, units } from "../money.js";
 import { a2uConfigured, completeA2UPayment, createA2UPayment, getA2UPayment, incompleteA2UPayments, submitA2UPayment } from "../pi/a2u.js";
+import { asPiNetwork } from "../pi/credentials.js";
 import { metaString, type PiPayment } from "../pi/types.js";
 import { withLock } from "../lock.js";
 
@@ -30,7 +31,8 @@ export async function settleRefund(questId: string): Promise<"not_needed" | "wai
     );
     if (reserved > 0n) return "waiting_on_reviews";
     if (balances.held <= 0n) return "not_needed";
-    if (!a2uConfigured()) return "unconfigured";
+    const network = asPiNetwork(quest.network);
+    if (!a2uConfigured(network)) return "unconfigured";
 
     const amount = textMoney(balances.held);
     const refund =
@@ -42,10 +44,10 @@ export async function settleRefund(questId: string): Promise<"not_needed" | "wai
 
     let paymentId = refund.paymentId;
     if (!paymentId) {
-      const hanging = (await incompleteA2UPayments()).find(
+      const hanging = (await incompleteA2UPayments(network)).find(
         (payment) => metaString(payment.metadata, "purpose") === "refund" && metaString(payment.metadata, "questId") === questId,
       );
-      paymentId = hanging?.identifier ?? (await createA2UPayment({
+      paymentId = hanging?.identifier ?? (await createA2UPayment(network, {
         amount: Number(amount),
         memo: "PiProbe refund",
         metadata: { questId, purpose: "refund" },
@@ -58,14 +60,14 @@ export async function settleRefund(questId: string): Promise<"not_needed" | "wai
     let txid = refund.txid;
     let payment: PiPayment | null = null;
     try {
-      payment = await getA2UPayment(paymentId);
+      payment = await getA2UPayment(network, paymentId);
       txid = payment.transaction?.txid ?? txid;
     } catch {
       payment = null;
     }
     if (!txid) {
       try {
-        txid = await submitA2UPayment(paymentId);
+        txid = await submitA2UPayment(network, paymentId);
       } catch (error) {
         const recovered = readExistingTxid(error);
         if (!recovered) {
@@ -78,7 +80,7 @@ export async function settleRefund(questId: string): Promise<"not_needed" | "wai
       await prisma.refund.update({ where: { id: refund.id }, data: { txid, status: "SUBMITTED" } });
       logPayment({ paymentId, questId, status: "refund_submitted" });
     }
-    payment = await completeA2UPayment(paymentId, txid);
+    payment = await completeA2UPayment(network, paymentId, txid);
     if (!payment.status.developer_completed) {
       await prisma.refund.update({ where: { id: refund.id }, data: { status: "FAILED", txid } });
       return "pending";
@@ -111,7 +113,6 @@ function readExistingTxid(error: unknown): string | null {
 }
 
 export async function settleOpenRefunds(): Promise<void> {
-  if (!a2uConfigured()) return;
   const quests = await prisma.quest.findMany({
     where: { status: "CLOSED", OR: [{ refund: null }, { refund: { status: { not: "COMPLETED" } } }] },
     select: { id: true },

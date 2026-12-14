@@ -1,20 +1,19 @@
-import { getConfig } from "../config.js";
+import type { PiNetwork } from "@piprobe/shared";
 import { HttpError } from "../errors.js";
+import { requireApiKey } from "./credentials.js";
 import { isPiPayment, type PiPayment } from "./types.js";
 
 const PI_API = "https://api.minepi.com/v2";
 
-function apiKey(): string {
-  const key = getConfig().piApiKey;
-  if (!key) throw new HttpError(503, "Set PI_NETWORK_API_KEY on the server before taking payments");
-  return key;
-}
-
-async function piRequest(path: string, init?: { method?: string; body?: unknown }): Promise<PiPayment> {
+async function piRequest(
+  network: PiNetwork,
+  path: string,
+  init?: { method?: string; body?: unknown },
+): Promise<PiPayment> {
   const response = await fetch(`${PI_API}${path}`, {
     method: init?.method ?? "GET",
     headers: {
-      Authorization: `Key ${apiKey()}`,
+      Authorization: `Key ${requireApiKey(network)}`,
       "Content-Type": "application/json",
     },
     body: init?.body === undefined ? undefined : JSON.stringify(init.body),
@@ -38,23 +37,23 @@ async function piRequest(path: string, init?: { method?: string; body?: unknown 
   return parsed;
 }
 
-export async function getPlatformPayment(paymentId: string): Promise<PiPayment> {
-  return piRequest(`/payments/${encodeURIComponent(paymentId)}`);
+export async function getPlatformPayment(network: PiNetwork, paymentId: string): Promise<PiPayment> {
+  return piRequest(network, `/payments/${encodeURIComponent(paymentId)}`);
 }
 
-export async function approvePlatformPayment(paymentId: string): Promise<PiPayment> {
-  return piRequest(`/payments/${encodeURIComponent(paymentId)}/approve`, { method: "POST" });
+export async function approvePlatformPayment(network: PiNetwork, paymentId: string): Promise<PiPayment> {
+  return piRequest(network, `/payments/${encodeURIComponent(paymentId)}/approve`, { method: "POST" });
 }
 
-export async function completePlatformPayment(paymentId: string, txid: string): Promise<PiPayment> {
-  return piRequest(`/payments/${encodeURIComponent(paymentId)}/complete`, {
+export async function completePlatformPayment(network: PiNetwork, paymentId: string, txid: string): Promise<PiPayment> {
+  return piRequest(network, `/payments/${encodeURIComponent(paymentId)}/complete`, {
     method: "POST",
     body: { txid },
   });
 }
 
-export async function cancelPlatformPayment(paymentId: string): Promise<PiPayment> {
-  return piRequest(`/payments/${encodeURIComponent(paymentId)}/cancel`, { method: "POST" });
+export async function cancelPlatformPayment(network: PiNetwork, paymentId: string): Promise<PiPayment> {
+  return piRequest(network, `/payments/${encodeURIComponent(paymentId)}/cancel`, { method: "POST" });
 }
 
 export type VerifiedPioneer = {
