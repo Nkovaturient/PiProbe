@@ -163,7 +163,7 @@ select {
   box-shadow: 0 5px 0 #0c3f3a;
 }
 
-.orb:hover:not([aria-pressed="true"]) .orb-face {
+.orb:hover:not([aria-selected="true"]) .orb-face {
   transform: translateY(-3px);
   box-shadow: 0 8px 0 #0c3f3a, inset 0 -6px 0 rgba(0, 40, 36, 0.12);
 }
@@ -202,6 +202,8 @@ select {
 }
 
 .orb {
+  position: relative;
+  z-index: 1;
   display: grid;
   justify-items: center;
   gap: 0.25rem;
@@ -227,12 +229,20 @@ select {
   transition: transform 160ms ease, box-shadow 160ms ease;
 }
 
-.orb[aria-pressed="true"] .orb-face {
+.orb[aria-selected="true"] .orb-face {
   background:
     radial-gradient(circle at 32% 28%, #ffffff 0 14%, transparent 15%),
     linear-gradient(165deg, #fff4c8, #f0b429 45%, #c9891a);
   transform: translateY(2px);
   box-shadow: 0 2px 0 #0c3f3a;
+}
+
+.rail[data-paused="false"] .orb[aria-selected="true"] .orb-face {
+  animation: arc-live 1.8s ease-in-out infinite;
+}
+
+.orb[aria-selected="true"] .orb-label {
+  color: var(--color-gold);
 }
 
 .orb-label {
@@ -252,16 +262,48 @@ select {
   scrollbar-width: none;
 }
 
-.rail::before {
-  content: "";
+.rail-track,
+.rail-fill {
   position: absolute;
   top: 1.8rem;
-  right: 1.8rem;
-  left: 1.8rem;
   height: 4px;
   border-radius: 999px;
-  background: repeating-linear-gradient(90deg, #08786a 0 10px, #f0b429 10px 16px);
-  opacity: 0.85;
+  pointer-events: none;
+}
+
+.rail-track {
+  right: 1.8rem;
+  left: 1.8rem;
+  background: repeating-linear-gradient(90deg, #08786a 0 10px, transparent 10px 16px);
+  opacity: 0.55;
+}
+
+.rail[data-paused="false"] .rail-track {
+  animation: rail-dash 0.9s linear infinite;
+}
+
+.rail-fill {
+  left: 1.8rem;
+  width: calc((100% - 3.6rem) * var(--step) / var(--steps));
+  background: #f0b429;
+  transition: width 720ms cubic-bezier(0.22, 0.8, 0.28, 1);
+}
+
+.rail[data-snap="true"] .rail-fill {
+  transition: none;
+}
+
+.rail-fill::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-ink);
+  border-radius: 999px;
+  background: #f0b429;
+  transform: translate(50%, -50%);
 }
 
 .rise {
@@ -335,6 +377,25 @@ select {
   }
 }
 
+@keyframes arc-live {
+  0%,
+  100% {
+    box-shadow: 0 2px 0 #0c3f3a;
+  }
+  50% {
+    box-shadow: 0 2px 0 #0c3f3a, 0 0 0 6px rgba(240, 180, 41, 0.45);
+  }
+}
+
+@keyframes rail-dash {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 16px 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .rise,
   .orb-face,
@@ -343,7 +404,9 @@ select {
   .chip,
   .key,
   .quest-card,
-  .skel {
+  .skel,
+  .rail-track,
+  .rail-fill {
     animation: none;
     transition: none;
   }

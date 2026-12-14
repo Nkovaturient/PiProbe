@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import Link from "next/link";
+
+const DWELL_MS = 2200;
 
 const stations = [
   {
     id: "escrow",
     roman: "I",
     label: "Escrow",
-    line: "A developer funds slots × reward × 1.10. The pool sits in the app wallet.",
+    who: "Developer",
+    line: "The developer pays for each tester up front, plus a 10% fee. The Pi waits until those testers are paid.",
     href: "/quests/new",
     cta: "Fund a quest",
   },
@@ -16,7 +20,8 @@ const stations = [
     id: "probe",
     roman: "II",
     label: "Probe",
-    line: "One Pioneer, one structured finding. Thin or duplicate reports stay flagged.",
+    who: "Pioneer",
+    line: "A Pioneer takes one open spot and writes what they found. Short or copied reports are not paid.",
     href: "/",
     cta: "See open quests",
   },
@@ -24,7 +29,8 @@ const stations = [
     id: "review",
     roman: "III",
     label: "Review",
-    line: "Approval pays the slot. Silence for 72 hours pays it too. A flag never auto-pays.",
+    who: "Developer",
+    line: "The developer approves the report, or 72 hours with no reply does. A short or copied report is never paid.",
     href: "/me",
     cta: "Your standing",
   },
@@ -32,7 +38,8 @@ const stations = [
     id: "payout",
     roman: "IV",
     label: "Payout",
-    line: "The payout row is written first. Pi is sent only after that row exists.",
+    who: "Pioneer",
+    line: "That Pioneer is paid in Pi. Each report is paid once.",
     href: "/",
     cta: "Open the board",
   },
@@ -40,20 +47,100 @@ const stations = [
     id: "score",
     roman: "V",
     label: "Score",
-    line: "A closed quest becomes themes and a public health score. Notes stay private.",
+    who: "Anyone",
+    line: "When the test ends, the app gets a public score. The notes stay private.",
     href: "/",
     cta: "Browse quests",
   },
 ] as const;
 
 export function ProbeArc() {
-  const [id, setId] = useState<(typeof stations)[number]["id"]>("escrow");
-  const station = stations.find((item) => item.id === id) ?? stations[0];
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [hidden, setHidden] = useState(false);
+  const [reduced, setReduced] = useState(false);
+  const [snap, setSnap] = useState(false);
+  const tabs = useRef<Array<HTMLButtonElement | null>>([]);
+  const station = stations[index] ?? stations[0];
+  const running = !paused && !hidden && !reduced;
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const apply = () => {
+      setReduced(media.matches);
+      if (media.matches) setPaused(true);
+    };
+    apply();
+    media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, []);
+
+  useEffect(() => {
+    const onVis = () => setHidden(document.hidden);
+    onVis();
+    document.addEventListener("visibilitychange", onVis);
+    return () => document.removeEventListener("visibilitychange", onVis);
+  }, []);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = window.setTimeout(() => {
+      const next = (index + 1) % stations.length;
+      if (next === 0) setSnap(true);
+      setIndex(next);
+    }, DWELL_MS);
+    return () => window.clearTimeout(id);
+  }, [index, running]);
+
+  useEffect(() => {
+    if (!snap) return;
+    const id = window.requestAnimationFrame(() => setSnap(false));
+    return () => window.cancelAnimationFrame(id);
+  }, [snap]);
+
+  function show(next: number, hold: boolean, moveFocus = false) {
+    const clamped = (next + stations.length) % stations.length;
+    if (hold) setPaused(true);
+    setIndex(clamped);
+    if (moveFocus) tabs.current[clamped]?.focus();
+  }
+
+  function onRailKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft" && event.key !== "Home" && event.key !== "End") return;
+    event.preventDefault();
+    if (event.key === "Home") show(0, true, true);
+    else if (event.key === "End") show(stations.length - 1, true, true);
+    else show(index + (event.key === "ArrowRight" ? 1 : -1), true, true);
+  }
+
   return (
-    <section className="space-y-3" aria-label="Probe arc">
-      <div className="rail">
-        {stations.map((item) => (
-          <button key={item.id} className="orb relative" type="button" aria-pressed={item.id === station.id} onClick={() => setId(item.id)}>
+    <section className="space-y-3" aria-label="How PiProbe works">
+      <div
+        className="rail"
+        role="tablist"
+        aria-label="Escrow to score"
+        data-paused={running ? "false" : "true"}
+        data-snap={snap ? "true" : "false"}
+        style={{ "--step": index, "--steps": stations.length - 1 } as CSSProperties}
+        onKeyDown={onRailKey}
+      >
+        <span className="rail-track" aria-hidden />
+        <span className="rail-fill" aria-hidden />
+        {stations.map((item, itemIndex) => (
+          <button
+            key={item.id}
+            ref={(node) => {
+              tabs.current[itemIndex] = node;
+            }}
+            className="orb relative"
+            type="button"
+            role="tab"
+            id={`arc-tab-${item.id}`}
+            aria-controls="arc-panel"
+            aria-selected={item.id === station.id}
+            tabIndex={item.id === station.id ? 0 : -1}
+            onClick={() => show(itemIndex, true)}
+          >
             <span className="orb-face" aria-hidden>
               <Mark id={item.id} />
             </span>
@@ -63,14 +150,32 @@ export function ProbeArc() {
           </button>
         ))}
       </div>
-      <div key={station.id} className="tray rise grid items-center gap-3 p-3 sm:grid-cols-[7.5rem_1fr]">
+      <div
+        key={station.id}
+        id="arc-panel"
+        role="tabpanel"
+        aria-labelledby={`arc-tab-${station.id}`}
+        className="tray rise grid items-center gap-3 p-3 sm:grid-cols-[7.5rem_1fr]"
+      >
         <div className="mx-auto grid h-28 w-28 place-items-center rounded-full border-[2.5px] border-ink bg-[radial-gradient(circle_at_30%_25%,#fff,#d9fff6_40%,#7ed0c4)] shadow-[0_6px_0_#0c3f3a]">
           <Mark id={station.id} large />
         </div>
         <div>
-          <p className="text-xs font-semibold tracking-[0.16em] text-moss uppercase">
-            {station.roman} · {station.label}
-          </p>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xs font-semibold tracking-[0.16em] text-moss uppercase">
+              {station.roman} · {station.label} · {station.who}
+            </p>
+            {reduced ? null : (
+              <button
+                type="button"
+                className="text-xs font-semibold tracking-[0.16em] text-moss uppercase"
+                aria-pressed={paused}
+                onClick={() => setPaused((value) => !value)}
+              >
+                {paused ? "Play" : "Pause"}
+              </button>
+            )}
+          </div>
           <p className="serif mt-1 text-xl leading-snug md:text-2xl">{station.line}</p>
           <Link href={station.href} className="key mt-3 text-sm">
             {station.cta}
