@@ -63,6 +63,9 @@ export default function HomePage() {
     }
   }, [drafts, loading]);
 
+  const visibleDrafts = drafts.filter((quest) => matchesCategory(quest, category));
+  const visibleQuests = quests.filter((quest) => matchesCategory(quest, category));
+
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-4">
       <ProbeArc />
@@ -87,19 +90,21 @@ export default function HomePage() {
               <h2 id="draft-quests" className="text-xs font-semibold tracking-[0.16em] text-moss uppercase">
                 Draft quests
               </h2>
-              {drafts.length === 0 ? <p className="mt-2 text-sm">No drafts.</p> : null}
+              {visibleDrafts.length === 0 ? (
+                <p className="mt-2 text-sm">{category === "all" ? "No drafts." : "No drafts in this type."}</p>
+              ) : null}
               <ul className="mt-2 grid gap-2">
-                {drafts.map((quest) => (
+                {visibleDrafts.map((quest) => (
                   <DraftCard key={quest.id} quest={quest} onChange={() => load(false)} />
                 ))}
               </ul>
             </section>
           ) : null}
           <h2 className="text-xs font-semibold tracking-[0.16em] text-moss uppercase">Open quests</h2>
-          {!loading && !error && quests.length === 0 ? <p className="mt-2 text-sm">No open quests yet.</p> : null}
+          {!loading && !error && visibleQuests.length === 0 ? <p className="mt-2 text-sm">No open quests yet.</p> : null}
           {!loading ? (
             <ul className="mt-2 grid gap-2 md:grid-cols-2">
-              {quests.map((quest) => (
+              {visibleQuests.map((quest) => (
                 <li key={quest.id} className="rounded-2xl border-2 border-ink bg-white shadow-[0_4px_0_#0c3f3a]">
                   <Link href={`/quests/${quest.id}`} className="block px-3 py-2">
                     <span className="flex items-start justify-between gap-2">
@@ -300,6 +305,10 @@ function countStatuses(rows: SubmissionRow[]) {
     }
   }
   return counts;
+}
+
+function matchesCategory(quest: QuestView, category: string) {
+  return category === "all" || quest.category === category;
 }
 
 function Filter({ current, value, onChange }: { current: string; value: string; onChange: (value: string) => void }) {
