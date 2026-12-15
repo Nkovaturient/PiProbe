@@ -26,7 +26,7 @@ import {
   completeQuestPayment,
   resumeIncomplete,
 } from "./services/funding.js";
-import { listSubmissions, reviewSubmission, submitQuest } from "./services/submissions.js";
+import { listMySubmissions, listSubmissions, reviewSubmission, submitQuest } from "./services/submissions.js";
 import { scorecard } from "./services/reports.js";
 
 const SESSION = "piprobe_session";
@@ -233,6 +233,11 @@ export async function buildApp() {
     const user = await requireDbUser(request.userId);
     const { id } = z.object({ id: z.string() }).parse(request.params);
     return cancelQuestPayment(user, id);
+  });
+
+  app.get("/api/submissions/mine", async (request) => {
+    const user = await requireDbUser(request.userId);
+    return { submissions: await listMySubmissions(user.id) };
   });
 
   app.post("/api/quests/:id/submissions", async (request) => {

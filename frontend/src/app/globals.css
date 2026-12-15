@@ -216,6 +216,36 @@ select {
   color: var(--color-moss);
 }
 
+.mark {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1.5px solid;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mark-pending {
+  color: #8a5a04;
+  background: #fff6df;
+  border-color: #e4c56a;
+}
+
+.mark-accepted {
+  color: var(--color-moss);
+  background: #e5f6f1;
+  border-color: #7dcec2;
+}
+
+.mark-rejected {
+  color: var(--color-copper);
+  background: #fdeceb;
+  border-color: #e7b2ac;
+}
+
 .tray {
   border-radius: 22px;
   background: linear-gradient(#ffffff, #f7fcfa);

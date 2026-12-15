@@ -1,11 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { maxRewardForLevel } from "@piprobe/shared";
+import { useEffect, useState } from "react";
+import { maxRewardForLevel, type SubStatus } from "@piprobe/shared";
+import { StatusMark } from "@/components/status-mark";
 import { useSession } from "@/components/session";
+import { api } from "@/lib/api";
+import { httpUrl } from "@/lib/http-url";
+
+type Mine = {
+  id: string;
+  status: SubStatus;
+  createdAt: string;
+  questId: string;
+  questTitle: string;
+  rewardPerSlot: string;
+  appName: string;
+  appUrl: string;
+};
 
 export default function MePage() {
   const { user, loading } = useSession();
+  const [submissions, setSubmissions] = useState<Mine[] | null>(null);
+  const [submissionError, setSubmissionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user) return;
+    api<{ submissions: Mine[] }>("/api/submissions/mine")
+      .then((body) => setSubmissions(body.submissions))
+      .catch((err: unknown) => setSubmissionError(err instanceof Error ? err.message : "Could not load submissions"));
+  }, [user]);
 
   if (loading) {
     return (
@@ -34,6 +58,38 @@ export default function MePage() {
         <Gauge label="Reputation" value={user.reputation} max={30} />
         <Gauge label="Streak" value={user.streak} max={7} hint={user.streak === 1 ? "day" : "days"} />
       </div>
+      <section className="grid gap-3" aria-labelledby="my-submissions">
+        <h2 id="my-submissions" className="text-xl">
+          Submissions
+        </h2>
+        {submissionError ? <p className="text-sm text-copper">{submissionError}</p> : null}
+        {submissions && submissions.length === 0 ? <p className="text-sm">No submissions yet.</p> : null}
+        <ul className="grid gap-3">
+          {submissions?.map((row) => {
+            const href = httpUrl(row.appUrl);
+            return (
+              <li key={row.id} className="rounded-2xl border-2 border-ink bg-white p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <Link className="min-w-0 font-semibold break-words" href={`/quests/${row.questId}`}>
+                    {row.questTitle}
+                  </Link>
+                  <StatusMark status={row.status} />
+                </div>
+                <p className="mt-2 text-sm">
+                  {row.appName} · {row.rewardPerSlot} Pi · {new Date(row.createdAt).toLocaleDateString()}
+                </p>
+                {href ? (
+                  <a className="mt-1 block text-sm break-all text-moss underline" href={href} target="_blank" rel="noopener noreferrer">
+                    {row.appUrl}
+                  </a>
+                ) : (
+                  <p className="mt-1 text-sm break-all">{row.appUrl}</p>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </section>
       <Link className="nav-pill w-fit px-4 py-2 text-sm" href="/#drafts">
         Draft quests
       </Link>

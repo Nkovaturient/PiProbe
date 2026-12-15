@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import type { QuestView } from "@piprobe/shared";
+import { PINET_APP_URL_MESSAGE, piNetAppUrl, type QuestView } from "@piprobe/shared";
 import { QUEST_CATEGORIES, questKindLabel } from "@piprobe/shared/models";
 import { api } from "@/lib/api";
 import { piSandboxMode } from "@/lib/pi";
@@ -51,7 +51,7 @@ export function QuestDraftForm({ questId }: { questId?: string }) {
         setApps(appBody.apps);
         setAppId(quest.appId);
         setAppName(match?.name ?? quest.appName);
-        setAppUrl(match?.url ?? "");
+        setAppUrl(match?.url ?? quest.appUrl);
         setTitle(quest.title);
         setInstructions(quest.instructions);
         setCategory(quest.category);
@@ -70,18 +70,9 @@ export function QuestDraftForm({ questId }: { questId?: string }) {
   const rewardN = Number(rewardPerSlot);
   const quote = Number.isFinite(slotsN) && Number.isFinite(rewardN) ? ((slotsN * rewardN * 110) / 100).toFixed(4) : "—";
 
-  function validAppUrl(value: string) {
-    try {
-      const url = new URL(value.trim());
-      return (url.protocol === "https:" || url.protocol === "http:") && url.hostname.includes(".");
-    } catch {
-      return false;
-    }
-  }
-
   function next() {
-    if (step === 0 && !appId && !validAppUrl(appUrl)) {
-      setError("Enter a full app URL, such as https://example.pinet.com. The https:// hint is not a URL.");
+    if (step === 0 && !piNetAppUrl(appUrl)) {
+      setError(PINET_APP_URL_MESSAGE);
       return;
     }
     if (step === 0 && !appId && !appName.trim()) {
@@ -190,7 +181,8 @@ export function QuestDraftForm({ questId }: { questId?: string }) {
           </label>
           <label className="block text-sm">
             App URL
-            <input value={appUrl} onChange={(event) => setAppUrl(event.target.value)} placeholder="https://" />
+            <input value={appUrl} onChange={(event) => setAppUrl(event.target.value)} placeholder="https://your-app.pinet.com" inputMode="url" />
+            <span className="mt-1 block text-xs">Pi Net only. The address looks like https://your-app.pinet.com.</span>
           </label>
         </div>
       ) : null}

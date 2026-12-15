@@ -1,5 +1,5 @@
 import type { Quest, User } from "@prisma/client";
-import { ledgerBalances, networkForSession, parseCategory, piAmountsEqual, quoteQuest, type LedgerType } from "@piprobe/shared";
+import { ledgerBalances, networkForSession, parseCategory, piAmountsEqual, piNetAppUrl, PINET_APP_URL_MESSAGE, quoteQuest, type LedgerType } from "@piprobe/shared";
 import { prisma } from "../db.js";
 import { HttpError } from "../errors.js";
 import { withLock } from "../lock.js";
@@ -17,21 +17,16 @@ import { addRole, toQuestView } from "./account.js";
 import { ensureReport } from "./reports.js";
 import { settleRefund } from "./refunds.js";
 
-const questInclude = { app: { select: { name: true } }, developer: { select: { piUsername: true } } } as const;
+const questInclude = { app: { select: { name: true, url: true } }, developer: { select: { piUsername: true } } } as const;
 
 function poolOf(quest: Quest): string {
   return textMoney(units(quest.totalFunded) - units(quest.platformFee));
 }
 
 function checkedAppUrl(raw: string): URL {
-  let url: URL;
-  try {
-    url = new URL(raw);
-  } catch {
-    throw new HttpError(400, "App URL is invalid");
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") throw new HttpError(400, "App URL must be http or https");
-  return url;
+  const normalized = piNetAppUrl(raw);
+  if (!normalized) throw new HttpError(400, PINET_APP_URL_MESSAGE);
+  return new URL(normalized);
 }
 
 export async function createApp(owner: User, input: { name: string; url: string }) {
@@ -66,6 +61,7 @@ type QuestWrite = {
 async function draftWrite(owner: User, input: QuestWrite) {
   const app = await prisma.app.findUnique({ where: { id: input.appId } });
   if (!app || app.ownerId !== owner.id) throw new HttpError(403, "That app is not yours");
+  if (!piNetAppUrl(app.url)) throw new HttpError(400, PINET_APP_URL_MESSAGE);
   const deadline = new Date(input.deadline);
   if (Number.isNaN(deadline.getTime()) || deadline.getTime() < Date.now() + 60 * 60 * 1000) {
     throw new HttpError(400, "Deadline must be at least an hour from now");

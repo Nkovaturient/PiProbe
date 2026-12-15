@@ -8,6 +8,8 @@ import {
   formatPi,
   fundingSessionBlock,
   networkForSession,
+  piNetAppUrl,
+  submissionMark,
   ledgerBalances,
   levelForReputation,
   missingPaymentKeyMessage,
@@ -81,6 +83,11 @@ test("short and duplicate submissions are flagged and still stored as flagged", 
     freeText: "Reproduced twice on sandbox.",
   };
   assert.equal(assessSubmission(draft, []).status, "PENDING");
+  assert.equal(submissionMark("PENDING").label, "Pending");
+  assert.equal(submissionMark("APPROVED").tone, "accepted");
+  assert.equal(submissionMark("AUTO_APPROVED").tone, "accepted");
+  assert.equal(submissionMark("REJECTED").tone, "rejected");
+  assert.equal(submissionMark("FLAGGED").tone, "pending");
   assert.deepEqual(assessSubmission({ ...draft, stepsDone: "too short" }, []), { status: "FLAGGED", reason: "too_short" });
   const hash = submissionHash(draft);
   assert.deepEqual(assessSubmission(draft, [hash]), { status: "FLAGGED", reason: "duplicate" });
@@ -97,6 +104,15 @@ test("a quest network stays on its own payment key", () => {
   assert.equal(typeof fundingSessionBlock("TESTNET", false), "string");
   assert.equal(networkForSession(true), "TESTNET");
   assert.equal(networkForSession(false), "MAINNET");
+  assert.equal(piNetAppUrl("https://testprobe7936.pinet.com"), "https://testprobe7936.pinet.com/");
+  assert.equal(piNetAppUrl("https://probe8786.pinet.com/path"), "https://probe8786.pinet.com/path");
+  assert.equal(piNetAppUrl("http://app.pinet.com"), null);
+  assert.equal(piNetAppUrl("https://snaplap.net"), null);
+  assert.equal(piNetAppUrl("https://pinet.com"), null);
+  assert.equal(piNetAppUrl("https://a.b.pinet.com"), null);
+  assert.equal(piNetAppUrl("https://app.pinet.com.evil.com"), null);
+  assert.equal(piNetAppUrl("https://user:pass@app.pinet.com"), null);
+  assert.equal(piNetAppUrl("https://app.pinet.com:444/quest"), null);
 });
 
 test("free model order rotates and always ends on the router fallback", () => {

@@ -5,7 +5,9 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { missingPaymentKeyMessage, networkForSession, type QuestView, type SubStatus } from "@piprobe/shared";
 import { questKindLabel } from "@piprobe/shared/models";
+import { StatusMark } from "@/components/status-mark";
 import { api } from "@/lib/api";
+import { httpUrl } from "@/lib/http-url";
 import { fundQuest, piSandboxMode } from "@/lib/pi";
 import { useSession } from "@/components/session";
 
@@ -17,6 +19,7 @@ export default function QuestPage() {
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [received, setReceived] = useState(false);
 
   function load() {
     api<Payload>(`/api/quests/${params.id}`)
@@ -73,6 +76,7 @@ export default function QuestPage() {
         <p className="mt-2 text-sm">
           {quest.slotsTaken} of {quest.slots} testers · paid after approval, or after 72 hours
         </p>
+        <AppLink name={quest.appName} url={quest.appUrl} />
         {quest.fundingConfigured ? null : <p className="mt-1 text-sm text-copper">{missingPaymentKeyMessage(quest.network)}</p>}
       </header>
       <p className="tray whitespace-pre-wrap p-4 text-sm leading-6">{quest.instructions}</p>
@@ -123,13 +127,15 @@ export default function QuestPage() {
       {quest.status === "ACTIVE" && !mine ? (
         <section id="report" className="space-y-2">
           <h2 className="text-xl">Report</h2>
+          {received ? <p className="text-base font-semibold text-ink">Submission received.</p> : null}
           <p className="text-sm">Write what you tested. A short or copied report is never paid.</p>
           {user ? (
             <SubmissionForm
               questId={quest.id}
               existing={data.mySubmission?.status ?? null}
               onDone={() => {
-                setMessage("Submission received.");
+                setMessage(null);
+                setReceived(true);
                 load();
               }}
             />
@@ -155,6 +161,16 @@ export default function QuestPage() {
   );
 }
 
+function AppLink({ name, url }: { name: string; url: string }) {
+  const href = httpUrl(url);
+  if (!href) return null;
+  return (
+    <a className="nav-pill mt-3 inline-flex max-w-full px-4 py-2 text-sm break-all" href={href} target="_blank" rel="noopener noreferrer">
+      Open {name} · {url}
+    </a>
+  );
+}
+
 function SubmissionForm({
   questId,
   existing,
@@ -165,7 +181,14 @@ function SubmissionForm({
   onDone: () => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  if (existing) return <p className="text-sm">Your submission is {existing}.</p>;
+  if (existing) {
+    return (
+      <p className="flex flex-wrap items-center gap-2 text-sm">
+        Your report
+        <StatusMark status={existing} />
+      </p>
+    );
+  }
   return (
     <form
       className="tray space-y-3 p-4"

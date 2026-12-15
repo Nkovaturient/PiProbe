@@ -80,13 +80,14 @@ export async function slotsTaken(questId: string): Promise<number> {
   return prisma.submission.count({ where: { questId, status: { in: OCCUPYING } } });
 }
 
-type QuestRow = Quest & { app: { name: string }; developer: { piUsername: string } };
+type QuestRow = Quest & { app: { name: string; url: string }; developer: { piUsername: string } };
 
 export async function toQuestView(quest: QuestRow): Promise<QuestView> {
   return {
     id: quest.id,
     appId: quest.appId,
     appName: quest.app.name,
+    appUrl: quest.app.url,
     developerId: quest.developerId,
     developerUsername: quest.developer.piUsername,
     title: quest.title,

@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import type { User } from "@prisma/client";
 import { AUTO_APPROVE_MS, assessSubmission, submissionHash, type SubStatus } from "@piprobe/shared";
 import { prisma } from "../db.js";
+import { textMoney } from "../money.js";
 import { HttpError } from "../errors.js";
 import { closeQuest } from "./funding.js";
 import { paySubmission } from "./payouts.js";
@@ -86,6 +87,26 @@ async function acceptSubmission(submissionId: string, status: "APPROVED" | "AUTO
     await closeQuest(submission.questId, { system: true });
   }
   return saved;
+}
+
+export async function listMySubmissions(testerId: string) {
+  const rows = await prisma.submission.findMany({
+    where: { testerId },
+    include: {
+      quest: { select: { id: true, title: true, rewardPerSlot: true, app: { select: { name: true, url: true } } } },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    status: row.status,
+    createdAt: row.createdAt.toISOString(),
+    questId: row.quest.id,
+    questTitle: row.quest.title,
+    rewardPerSlot: textMoney(row.quest.rewardPerSlot),
+    appName: row.quest.app.name,
+    appUrl: row.quest.app.url,
+  }));
 }
 
 export async function listSubmissions(developer: User, questId: string) {
