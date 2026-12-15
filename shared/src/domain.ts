@@ -64,7 +64,7 @@ export function networkForSession(sandbox: boolean): PiNetwork {
   return sandbox ? "TESTNET" : "MAINNET";
 }
 
-export const PINET_APP_URL_MESSAGE = "Use the https address Pi gave this app, such as https://your-app.pinet.com.";
+export const PINET_APP_URL_MESSAGE = "Invalid domain, must be a *.pinet.com address.";
 
 const PINET_LABEL = /^(?:[a-z0-9]|[a-z0-9][a-z0-9-]{0,61}[a-z0-9])$/;
 
