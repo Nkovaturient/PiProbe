@@ -190,7 +190,7 @@ streak     → +1 day with an approval on the next UTC day; clears after a misse
 4. Sandbox development URL stays `http://localhost:3000`. `NEXT_PUBLIC_PI_SANDBOX=true`. Open the [Pi Sandbox](https://sandbox.minepi.com/mobile-app-ui/app/piprobe-kjvv), sign in, and create a draft.
 5. Real Pi needs a Production app, `PI_MAINNET_API_KEY`, `PI_MAINNET_WALLET_SEED`, and `NEXT_PUBLIC_PI_SANDBOX=false` in Pi Browser. Confirm the tx on the Mainnet blockexplorer.
 
-Frontend host: set `API_PROXY_TARGET` to the API origin and `PI_DOMAIN_VALIDATION_KEY` so `/validation-key.txt` answers Pi’s domain check. `APP_BASE_URL` is the `https://` frontend origin. The API process stays running; the 15-minute job stops if the process sleeps.
+Frontend host: set `API_PROXY_TARGET` to the API origin. `frontend/public/validation-key.txt` is what Pi fetches at `/validation-key.txt`. `APP_BASE_URL` is the `https://` frontend origin. The API process stays running; the 15-minute job stops if the process sleeps.
 
 ```bash
 npm test            # fee, ledger, reputation, quality flags, secret scanner
