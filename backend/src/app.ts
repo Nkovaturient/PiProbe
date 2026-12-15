@@ -9,7 +9,7 @@ import { HttpError } from "./errors.js";
 import { startJobs } from "./jobs.js";
 import { logger } from "./log.js";
 import { verifyAccessToken } from "./pi/platform.js";
-import { requireDbUser, toPublicUser } from "./services/account.js";
+import { myActivity, requireDbUser, toPublicUser } from "./services/account.js";
 import {
   cancelQuestPayment,
   closeQuest,
@@ -141,6 +141,11 @@ export async function buildApp() {
   app.post("/api/auth/logout", async (_request, reply) => {
     reply.clearCookie(SESSION, sessionCookie);
     return { ok: true };
+  });
+
+  app.get("/api/me/activity", async (request) => {
+    const user = await requireDbUser(request.userId);
+    return myActivity(user.id);
   });
 
   app.get("/api/auth/me", async (request) => {

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { maxRewardForLevel, type SubStatus } from "@piprobe/shared";
+import { maxRewardForLevel, type PayoutStatus, type QuestStatus, type SubStatus } from "@piprobe/shared";
 import { StatusMark } from "@/components/status-mark";
 import { useSession } from "@/components/session";
 import { api } from "@/lib/api";
@@ -19,16 +19,39 @@ type Mine = {
   appUrl: string;
 };
 
+type ActivityRow = {
+  id: string;
+  questId: string;
+  title: string;
+  appName: string;
+  amount: string;
+  createdAt: string;
+};
+
+type Activity = {
+  funded: Array<ActivityRow & { status: QuestStatus }>;
+  fundedTotal: string;
+  payments: Array<ActivityRow & { status: PayoutStatus }>;
+  receivedTotal: string;
+};
+
+type Mark = { label: string; tone: "pending" | "accepted" | "rejected" };
+
 export default function MePage() {
   const { user, loading } = useSession();
   const [submissions, setSubmissions] = useState<Mine[] | null>(null);
   const [submissionError, setSubmissionError] = useState<string | null>(null);
+  const [activity, setActivity] = useState<Activity | null>(null);
+  const [activityError, setActivityError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user) return;
     api<{ submissions: Mine[] }>("/api/submissions/mine")
       .then((body) => setSubmissions(body.submissions))
       .catch((err: unknown) => setSubmissionError(err instanceof Error ? err.message : "Could not load submissions"));
+    api<Activity>("/api/me/activity")
+      .then(setActivity)
+      .catch((err: unknown) => setActivityError(err instanceof Error ? err.message : "Could not load activity"));
   }, [user]);
 
   if (loading) {
@@ -58,6 +81,25 @@ export default function MePage() {
         <Gauge label="Reputation" value={user.reputation} max={30} />
         <Gauge label="Streak" value={user.streak} max={7} hint={user.streak === 1 ? "day" : "days"} />
       </div>
+      {activityError ? <p className="text-sm text-copper">{activityError}</p> : null}
+      {activity && (activity.funded.length > 0 || activity.payments.length > 0) ? (
+        <div className={activity.funded.length > 0 && activity.payments.length > 0 ? "grid gap-6 sm:grid-cols-2" : "grid gap-6"}>
+          {activity.funded.length > 0 ? (
+            <ActivityBlock
+              title="Funded"
+              total={activity.fundedTotal}
+              rows={activity.funded.map((row) => ({ ...row, mark: fundedMark(row.status) }))}
+            />
+          ) : null}
+          {activity.payments.length > 0 ? (
+            <ActivityBlock
+              title="Payments received"
+              total={activity.receivedTotal}
+              rows={activity.payments.map((row) => ({ ...row, mark: paymentMark(row.status) }))}
+            />
+          ) : null}
+        </div>
+      ) : null}
       <section className="grid gap-3" aria-labelledby="my-submissions">
         <h2 id="my-submissions" className="text-xl">
           Submissions
@@ -94,6 +136,82 @@ export default function MePage() {
         Draft quests
       </Link>
     </article>
+  );
+}
+
+function fundedMark(status: QuestStatus): Mark {
+  switch (status) {
+    case "FUNDING":
+      return { label: "Paying", tone: "pending" };
+    case "FUNDED":
+      return { label: "Funded", tone: "pending" };
+    case "ACTIVE":
+      return { label: "Open", tone: "accepted" };
+    case "CLOSED":
+      return { label: "Closed", tone: "accepted" };
+    case "DRAFT":
+      return { label: "Draft", tone: "pending" };
+    case "CANCELLED":
+      return { label: "Cancelled", tone: "rejected" };
+    default: {
+      const unreachable: never = status;
+      return unreachable;
+    }
+  }
+}
+
+function paymentMark(status: PayoutStatus): Mark {
+  switch (status) {
+    case "PENDING":
+    case "SUBMITTED":
+      return { label: "On the way", tone: "pending" };
+    case "COMPLETED":
+      return { label: "Received", tone: "accepted" };
+    case "FAILED":
+      return { label: "Failed", tone: "rejected" };
+    default: {
+      const unreachable: never = status;
+      return unreachable;
+    }
+  }
+}
+
+function ActivityBlock({
+  title,
+  total,
+  rows,
+}: {
+  title: string;
+  total: string;
+  rows: Array<ActivityRow & { mark: Mark }>;
+}) {
+  const heading = title.toLowerCase().replaceAll(" ", "-");
+  return (
+    <section className="grid content-start gap-3" aria-labelledby={heading}>
+      <div className="flex items-end justify-between gap-3">
+        <h2 id={heading} className="text-xl">
+          {title}
+        </h2>
+        <p className="serif text-2xl leading-none">
+          {total} <span className="text-base">Pi</span>
+        </p>
+      </div>
+      <ul className="grid gap-3">
+        {rows.map((row) => (
+          <li key={row.id} className="rounded-2xl border-2 border-ink bg-white p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <Link className="min-w-0 font-semibold break-words" href={`/quests/${row.questId}`}>
+                {row.title}
+              </Link>
+              <span className={`mark mark-${row.mark.tone}`}>{row.mark.label}</span>
+            </div>
+            <p className="mt-2 text-sm">
+              {row.appName} · {row.amount} Pi · {new Date(row.createdAt).toLocaleDateString()}
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

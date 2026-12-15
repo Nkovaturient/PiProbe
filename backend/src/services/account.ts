@@ -3,9 +3,11 @@ import {
   canTakeQuest,
   computeReputation,
   effectiveStreak,
+  formatPi,
   levelForReputation,
   nextStreak,
   parseCategory,
+  parsePi,
   type PublicUser,
   type QuestCategory,
   type QuestView,
@@ -27,6 +29,60 @@ export function toPublicUser(user: User, now = new Date()): PublicUser {
     reputation: user.reputation,
     level: user.level,
     streak: effectiveStreak(user.streak, user.lastActiveAt, now),
+  };
+}
+
+function sumMoney(amounts: string[]): string {
+  return formatPi(amounts.reduce((total, amount) => total + parsePi(amount), 0n));
+}
+
+export async function myActivity(userId: string) {
+  const [quests, payouts] = await Promise.all([
+    prisma.quest.findMany({
+      where: {
+        developerId: userId,
+        OR: [{ status: { in: ["FUNDED", "ACTIVE", "CLOSED"] } }, { status: "FUNDING", paymentId: { not: null } }],
+      },
+      select: { id: true, title: true, status: true, totalFunded: true, createdAt: true, app: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+    prisma.payout.findMany({
+      where: { userId },
+      select: {
+        id: true,
+        amount: true,
+        status: true,
+        createdAt: true,
+        submission: { select: { quest: { select: { id: true, title: true, app: { select: { name: true } } } } } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+  ]);
+  const funded = quests.map((quest) => ({
+    id: quest.id,
+    questId: quest.id,
+    title: quest.title,
+    appName: quest.app.name,
+    amount: textMoney(quest.totalFunded),
+    status: quest.status,
+    createdAt: quest.createdAt.toISOString(),
+  }));
+  const payments = payouts.map((payout) => ({
+    id: payout.id,
+    questId: payout.submission.quest.id,
+    title: payout.submission.quest.title,
+    appName: payout.submission.quest.app.name,
+    amount: textMoney(payout.amount),
+    status: payout.status,
+    createdAt: payout.createdAt.toISOString(),
+  }));
+  return {
+    funded,
+    fundedTotal: sumMoney(funded.map((row) => row.amount)),
+    payments,
+    receivedTotal: sumMoney(payments.filter((row) => row.status === "COMPLETED").map((row) => row.amount)),
   };
 }
 
