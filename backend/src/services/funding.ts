@@ -1,5 +1,5 @@
 import type { Quest, User } from "@prisma/client";
-import { ledgerBalances, parseCategory, piAmountsEqual, quoteQuest, type LedgerType } from "@piprobe/shared";
+import { ledgerBalances, networkForSession, parseCategory, piAmountsEqual, quoteQuest, type LedgerType } from "@piprobe/shared";
 import { prisma } from "../db.js";
 import { HttpError } from "../errors.js";
 import { withLock } from "../lock.js";
@@ -60,6 +60,7 @@ type QuestWrite = {
   slots: number;
   rewardPerSlot: string;
   deadline: string;
+  sandbox: boolean;
 };
 
 async function draftWrite(owner: User, input: QuestWrite) {
@@ -93,7 +94,7 @@ async function draftWrite(owner: User, input: QuestWrite) {
 export async function createQuest(owner: User, input: QuestWrite) {
   const data = await draftWrite(owner, input);
   const quest = await prisma.quest.create({
-    data: { ...data, status: "DRAFT", network: "MAINNET" },
+    data: { ...data, status: "DRAFT", network: networkForSession(input.sandbox) },
     include: questInclude,
   });
   return toQuestView(quest);
@@ -107,7 +108,22 @@ export async function updateQuest(owner: User, questId: string, input: QuestWrit
   const data = await draftWrite(owner, input);
   const quest = await prisma.quest.update({
     where: { id: existing.id },
-    data,
+    data: { ...data, network: networkForSession(input.sandbox) },
+    include: questInclude,
+  });
+  return toQuestView(quest);
+}
+
+export async function alignUnpaidNetwork(owner: User, questId: string, sandbox: boolean) {
+  const existing = await ownedQuest(owner, questId);
+  if ((existing.status !== "DRAFT" && existing.status !== "FUNDING") || existing.paymentId) {
+    return toQuestView(existing);
+  }
+  const network = networkForSession(sandbox);
+  if (existing.network === network) return toQuestView(existing);
+  const quest = await prisma.quest.update({
+    where: { id: existing.id },
+    data: { network },
     include: questInclude,
   });
   return toQuestView(quest);

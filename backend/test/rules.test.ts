@@ -7,6 +7,7 @@ import {
   effectiveStreak,
   formatPi,
   fundingSessionBlock,
+  networkForSession,
   ledgerBalances,
   levelForReputation,
   missingPaymentKeyMessage,
@@ -94,6 +95,8 @@ test("a quest network stays on its own payment key", () => {
   assert.equal(fundingSessionBlock("MAINNET", false), null);
   assert.equal(typeof fundingSessionBlock("MAINNET", true), "string");
   assert.equal(typeof fundingSessionBlock("TESTNET", false), "string");
+  assert.equal(networkForSession(true), "TESTNET");
+  assert.equal(networkForSession(false), "MAINNET");
 });
 
 test("free model order rotates and always ends on the router fallback", () => {

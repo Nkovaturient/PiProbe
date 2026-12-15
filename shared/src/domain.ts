@@ -41,6 +41,10 @@ export function piNetworkNotice(network: PiNetwork): string {
   }
 }
 
+export function networkForSession(sandbox: boolean): PiNetwork {
+  return sandbox ? "TESTNET" : "MAINNET";
+}
+
 export function missingPaymentKeyMessage(network: PiNetwork): string {
   switch (network) {
     case "TESTNET":

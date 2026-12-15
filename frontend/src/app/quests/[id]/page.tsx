@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { missingPaymentKeyMessage, type QuestView, type SubStatus } from "@piprobe/shared";
+import { missingPaymentKeyMessage, networkForSession, type QuestView, type SubStatus } from "@piprobe/shared";
 import { questKindLabel } from "@piprobe/shared/models";
 import { api } from "@/lib/api";
-import { fundQuest } from "@/lib/pi";
+import { fundQuest, piSandboxMode } from "@/lib/pi";
 import { useSession } from "@/components/session";
 
 type Payload = { quest: QuestView; mySubmission: { id: string; status: SubStatus } | null };
@@ -27,6 +27,24 @@ export default function QuestPage() {
   useEffect(() => {
     load();
   }, [params.id]);
+
+  useEffect(() => {
+    if (!user || !data) return;
+    const quest = data.quest;
+    if (user.id !== quest.developerId) return;
+    if (quest.status !== "DRAFT" && quest.status !== "FUNDING") return;
+    const sandbox = piSandboxMode();
+    if (quest.network === networkForSession(sandbox)) return;
+    api<{ quest: QuestView }>(`/api/quests/${quest.id}/network`, {
+      method: "POST",
+      body: JSON.stringify({ sandbox }),
+    })
+      .then((body) => {
+        if (body.quest.network === quest.network) return;
+        setData({ ...data, quest: body.quest });
+      })
+      .catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Could not set the payment network"));
+  }, [user, data]);
 
   if (error) return <p className="text-copper">{error}</p>;
   if (!data) return <p>Loading quest…</p>;

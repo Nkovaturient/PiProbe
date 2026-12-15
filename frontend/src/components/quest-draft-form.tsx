@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import type { QuestView } from "@piprobe/shared";
 import { QUEST_CATEGORIES, questKindLabel } from "@piprobe/shared/models";
 import { api } from "@/lib/api";
+import { piSandboxMode } from "@/lib/pi";
 import { useSession } from "@/components/session";
 
 type AppRow = { id: string; name: string; url: string };
@@ -124,6 +125,7 @@ export function QuestDraftForm({ questId }: { questId?: string }) {
         slots: slotsN,
         rewardPerSlot,
         deadline: new Date(deadline).toISOString(),
+        sandbox: piSandboxMode(),
       });
       const saved = editing
         ? await api<{ quest: { id: string } }>(`/api/quests/${questId}`, { method: "PATCH", body })

@@ -1,6 +1,6 @@
 "use client";
 
-import { fundingSessionBlock, missingPaymentKeyMessage, type PiNetwork, type PublicUser } from "@piprobe/shared";
+import { fundingSessionBlock, missingPaymentKeyMessage, networkForSession, type PiNetwork, type PublicUser, type QuestView } from "@piprobe/shared";
 import { api } from "./api";
 
 type PiPayment = {
@@ -55,72 +55,96 @@ export function bootPi() {
   return true;
 }
 
-export async function signInWithPi() {
+async function authenticatePi(missingSdkMessage: string) {
   if (!bootPi() || !window.Pi) {
-    throw new Error("Open PiProbe in the Pi Sandbox to sign in.");
+    throw new Error(missingSdkMessage);
   }
   let incomplete: PiPayment | null = null;
   const auth = await window.Pi.authenticate(SCOPES, (payment) => {
     incomplete = payment;
   });
+  return { auth, incomplete };
+}
+
+async function reportIncomplete(payment: PiPayment | null) {
+  if (!payment) return;
+  const questId = typeof payment.metadata?.questId === "string" ? payment.metadata.questId : undefined;
+  await api("/api/payments/incomplete", {
+    method: "POST",
+    body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction?.txid, questId }),
+  });
+}
+
+export async function signInWithPi() {
+  const { auth, incomplete } = await authenticatePi("Open PiProbe in the Pi Sandbox to sign in.");
   const session = await api<{ user: PublicUser }>("/api/auth/session", {
     method: "POST",
     body: JSON.stringify({ accessToken: auth.accessToken }),
   });
-  if (incomplete) {
-    const payment: PiPayment = incomplete;
-    const questId = typeof payment.metadata?.questId === "string" ? payment.metadata.questId : undefined;
-    await api("/api/payments/incomplete", {
-      method: "POST",
-      body: JSON.stringify({ paymentId: payment.identifier, txid: payment.transaction?.txid, questId }),
-    });
-  }
+  await reportIncomplete(incomplete);
   return session;
 }
 
-export function fundQuest(quest: {
+export async function fundQuest(quest: {
   id: string;
   title: string;
   totalFunded: string;
   network: PiNetwork;
   fundingConfigured: boolean;
 }) {
-  if (!quest.fundingConfigured) {
-    return Promise.reject(new Error(missingPaymentKeyMessage(quest.network)));
+  const sandbox = piSandboxMode();
+  let current = quest;
+  if (current.network !== networkForSession(sandbox)) {
+    const saved = await api<{ quest: QuestView }>(`/api/quests/${quest.id}/network`, {
+      method: "POST",
+      body: JSON.stringify({ sandbox }),
+    });
+    current = saved.quest;
   }
-  const blocked = fundingSessionBlock(quest.network, piSandboxMode());
+  if (!current.fundingConfigured) {
+    return Promise.reject(new Error(missingPaymentKeyMessage(current.network)));
+  }
+  const blocked = fundingSessionBlock(current.network, sandbox);
   if (blocked) return Promise.reject(new Error(blocked));
-  if (!bootPi() || !window.Pi) {
-    return Promise.reject(new Error("Open PiProbe in the Pi Sandbox to fund a quest."));
-  }
+  const { incomplete } = await authenticatePi("Open PiProbe in the Pi Sandbox to fund a quest.");
+  await reportIncomplete(incomplete);
   return new Promise<void>((resolve, reject) => {
     const fail = (error: unknown) => {
       reject(error instanceof Error ? error : new Error("Payment failed"));
     };
-    window.Pi?.createPayment(
-      {
-        amount: Number(quest.totalFunded),
-        memo: `PiProbe ${quest.title}`.slice(0, 100),
-        metadata: { questId: quest.id },
-      },
-      {
-        onReadyForServerApproval: (paymentId) => {
-          void api("/api/payments/approve", {
-            method: "POST",
-            body: JSON.stringify({ paymentId, questId: quest.id }),
-          }).catch(fail);
+    try {
+      window.Pi?.createPayment(
+        {
+          amount: Number(quest.totalFunded),
+          memo: `PiProbe ${quest.title}`.slice(0, 100),
+          metadata: { questId: quest.id },
         },
-        onReadyForServerCompletion: (paymentId, txid) => {
-          void api("/api/payments/complete", {
-            method: "POST",
-            body: JSON.stringify({ paymentId, txid, questId: quest.id }),
-          })
-            .then(() => resolve())
-            .catch(fail);
+        {
+          onReadyForServerApproval: (paymentId) => {
+            void api("/api/payments/approve", {
+              method: "POST",
+              body: JSON.stringify({ paymentId, questId: quest.id }),
+            }).catch(fail);
+          },
+          onReadyForServerCompletion: (paymentId, txid) => {
+            void api("/api/payments/complete", {
+              method: "POST",
+              body: JSON.stringify({ paymentId, txid, questId: quest.id }),
+            })
+              .then(() => resolve())
+              .catch(fail);
+          },
+          onCancel: () => reject(new Error("Payment cancelled")),
+          onError: (error) => fail(error),
         },
-        onCancel: () => reject(new Error("Payment cancelled")),
-        onError: (error) => fail(error),
-      },
-    );
+      );
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Payment failed";
+      fail(
+        message.includes('"payments" scope')
+          ? new Error("Approve payments for PiProbe in the Pi prompt, then fund again.")
+          : error,
+      );
+    }
   });
 }

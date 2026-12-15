@@ -15,6 +15,7 @@ import {
   closeQuest,
   createApp,
   updateApp,
+  alignUnpaidNetwork,
   createQuest,
   updateQuest,
   getQuest,
@@ -191,6 +192,7 @@ export async function buildApp() {
     slots: z.number().int().min(1).max(50),
     rewardPerSlot: z.string().regex(/^\d+(\.\d{1,7})?$/),
     deadline: z.string().min(4),
+    sandbox: z.boolean(),
   });
 
   app.post("/api/quests", async (request) => {
@@ -212,6 +214,13 @@ export async function buildApp() {
   app.get("/api/quests/:id", async (request) => {
     const { id } = z.object({ id: z.string() }).parse(request.params);
     return getQuest(id, request.userId);
+  });
+
+  app.post("/api/quests/:id/network", async (request) => {
+    const user = await requireDbUser(request.userId);
+    const { id } = z.object({ id: z.string() }).parse(request.params);
+    const body = z.object({ sandbox: z.boolean() }).parse(request.body);
+    return { quest: await alignUnpaidNetwork(user, id, body.sandbox) };
   });
 
   app.post("/api/quests/:id/close", async (request) => {
