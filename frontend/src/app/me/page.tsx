@@ -29,7 +29,7 @@ type ActivityRow = {
 };
 
 type Activity = {
-  funded: Array<ActivityRow & { status: QuestStatus }>;
+  funded: Array<ActivityRow & { status: QuestStatus; appId: string }>;
   fundedTotal: string;
   payments: Array<ActivityRow & { status: PayoutStatus }>;
   receivedTotal: string;
@@ -88,14 +88,14 @@ export default function MePage() {
             <ActivityBlock
               title="Funded"
               total={activity.fundedTotal}
-              rows={activity.funded.map((row) => ({ ...row, mark: fundedMark(row.status) }))}
+              rows={activity.funded.map((row) => ({ ...row, href: `/apps/${row.appId}`, mark: fundedMark(row.status) }))}
             />
           ) : null}
           {activity.payments.length > 0 ? (
             <ActivityBlock
               title="Payments received"
               total={activity.receivedTotal}
-              rows={activity.payments.map((row) => ({ ...row, mark: paymentMark(row.status) }))}
+              rows={activity.payments.map((row) => ({ ...row, href: `/quests/${row.questId}`, mark: paymentMark(row.status) }))}
             />
           ) : null}
         </div>
@@ -110,22 +110,21 @@ export default function MePage() {
           {submissions?.map((row) => {
             const href = httpUrl(row.appUrl);
             return (
-              <li key={row.id} className="rounded-2xl border-2 border-ink bg-white p-3">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <Link className="min-w-0 font-semibold break-words" href={`/quests/${row.questId}`}>
-                    {row.questTitle}
-                  </Link>
+              <li key={row.id} className="relative rounded-2xl border-2 border-ink bg-white p-3 hover:bg-[#f4fbf8]">
+                <Link className="absolute inset-0 rounded-2xl" href={`/quests/${row.questId}`} aria-label={row.questTitle} />
+                <div className="pointer-events-none relative flex flex-wrap items-start justify-between gap-2">
+                  <p className="min-w-0 font-semibold break-words">{row.questTitle}</p>
                   <StatusMark status={row.status} />
                 </div>
-                <p className="mt-2 text-sm">
+                <p className="pointer-events-none relative mt-2 text-sm">
                   {row.appName} · {row.rewardPerSlot} Pi · {new Date(row.createdAt).toLocaleDateString()}
                 </p>
                 {href ? (
-                  <a className="mt-1 block text-sm break-all text-moss underline" href={href} target="_blank" rel="noopener noreferrer">
+                  <a className="relative z-10 mt-1 block text-sm break-all text-moss underline" href={href} target="_blank" rel="noopener noreferrer">
                     {row.appUrl}
                   </a>
                 ) : (
-                  <p className="mt-1 text-sm break-all">{row.appUrl}</p>
+                  <p className="relative mt-1 text-sm break-all">{row.appUrl}</p>
                 )}
               </li>
             );
@@ -183,7 +182,7 @@ function ActivityBlock({
 }: {
   title: string;
   total: string;
-  rows: Array<ActivityRow & { mark: Mark }>;
+  rows: Array<ActivityRow & { mark: Mark; href: string }>;
 }) {
   const heading = title.toLowerCase().replaceAll(" ", "-");
   return (
@@ -198,16 +197,16 @@ function ActivityBlock({
       </div>
       <ul className="grid gap-3">
         {rows.map((row) => (
-          <li key={row.id} className="rounded-2xl border-2 border-ink bg-white p-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <Link className="min-w-0 font-semibold break-words" href={`/quests/${row.questId}`}>
-                {row.title}
-              </Link>
-              <span className={`mark mark-${row.mark.tone}`}>{row.mark.label}</span>
-            </div>
-            <p className="mt-2 text-sm">
-              {row.appName} · {row.amount} Pi · {new Date(row.createdAt).toLocaleDateString()}
-            </p>
+          <li key={row.id}>
+            <Link className="block rounded-2xl border-2 border-ink bg-white p-3 hover:bg-[#f4fbf8]" href={row.href}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <p className="min-w-0 font-semibold break-words">{row.title}</p>
+                <span className={`mark mark-${row.mark.tone}`}>{row.mark.label}</span>
+              </div>
+              <p className="mt-2 text-sm">
+                {row.appName} · {row.amount} Pi · {new Date(row.createdAt).toLocaleDateString()}
+              </p>
+            </Link>
           </li>
         ))}
       </ul>
