@@ -37,18 +37,17 @@ export async function createApp(owner: User, input: { name: string; url: string 
   });
 }
 
-export async function createQuest(
-  owner: User,
-  input: {
-    appId: string;
-    title: string;
-    instructions: string;
-    category?: string;
-    slots: number;
-    rewardPerSlot: string;
-    deadline: string;
-  },
-) {
+type QuestWrite = {
+  appId: string;
+  title: string;
+  instructions: string;
+  category?: string;
+  slots: number;
+  rewardPerSlot: string;
+  deadline: string;
+};
+
+async function draftWrite(owner: User, input: QuestWrite) {
   const app = await prisma.app.findUnique({ where: { id: input.appId } });
   if (!app || app.ownerId !== owner.id) throw new HttpError(403, "That app is not yours");
   const deadline = new Date(input.deadline);
@@ -62,21 +61,38 @@ export async function createQuest(
     throw new HttpError(400, error instanceof Error ? error.message : "Invalid quest price");
   }
   const developer = await addRole(owner, "DEV");
+  return {
+    developerId: developer.id,
+    appId: app.id,
+    title: input.title.trim(),
+    instructions: input.instructions.trim(),
+    category: parseCategory(input.category ?? "general"),
+    slots: input.slots,
+    rewardPerSlot: dec(quote.rewardPerSlot),
+    totalFunded: dec(quote.total),
+    platformFee: dec(quote.fee),
+    deadline,
+  };
+}
+
+export async function createQuest(owner: User, input: QuestWrite) {
+  const data = await draftWrite(owner, input);
   const quest = await prisma.quest.create({
-    data: {
-      appId: app.id,
-      developerId: developer.id,
-      title: input.title.trim(),
-      instructions: input.instructions.trim(),
-      category: parseCategory(input.category ?? "general"),
-      slots: input.slots,
-      rewardPerSlot: dec(quote.rewardPerSlot),
-      totalFunded: dec(quote.total),
-      platformFee: dec(quote.fee),
-      status: "DRAFT",
-      network: "MAINNET",
-      deadline,
-    },
+    data: { ...data, status: "DRAFT", network: "MAINNET" },
+    include: questInclude,
+  });
+  return toQuestView(quest);
+}
+
+export async function updateQuest(owner: User, questId: string, input: QuestWrite) {
+  const existing = await ownedQuest(owner, questId);
+  if (existing.status !== "DRAFT" || existing.paymentId) {
+    throw new HttpError(409, "Only an unpaid draft can be edited");
+  }
+  const data = await draftWrite(owner, input);
+  const quest = await prisma.quest.update({
+    where: { id: existing.id },
+    data,
     include: questInclude,
   });
   return toQuestView(quest);

@@ -15,6 +15,7 @@ import {
   closeQuest,
   createApp,
   createQuest,
+  updateQuest,
   getQuest,
   ledgerForQuest,
   listMyDrafts,
@@ -173,20 +174,25 @@ export async function buildApp() {
     return { quests: await listQuests(query) };
   });
 
+  const questWrite = z.object({
+    appId: z.string().min(1),
+    title: z.string().min(3).max(80),
+    instructions: z.string().min(10).max(4000),
+    category: z.string().optional(),
+    slots: z.number().int().min(1).max(50),
+    rewardPerSlot: z.string().regex(/^\d+(\.\d{1,7})?$/),
+    deadline: z.string().min(4),
+  });
+
   app.post("/api/quests", async (request) => {
     const user = await requireDbUser(request.userId);
-    const body = z
-      .object({
-        appId: z.string().min(1),
-        title: z.string().min(3).max(80),
-        instructions: z.string().min(10).max(4000),
-        category: z.string().optional(),
-        slots: z.number().int().min(1).max(50),
-        rewardPerSlot: z.string().regex(/^\d+(\.\d{1,7})?$/),
-        deadline: z.string().min(4),
-      })
-      .parse(request.body);
-    return { quest: await createQuest(user, body) };
+    return { quest: await createQuest(user, questWrite.parse(request.body)) };
+  });
+
+  app.patch("/api/quests/:id", async (request) => {
+    const user = await requireDbUser(request.userId);
+    const { id } = z.object({ id: z.string() }).parse(request.params);
+    return { quest: await updateQuest(user, id, questWrite.parse(request.body)) };
   });
 
   app.get("/api/quests/mine", async (request) => {

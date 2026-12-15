@@ -158,6 +158,11 @@ function DraftCard({ quest, onChange }: { quest: QuestView; onChange: () => void
         {quest.slots} testers · you pay {quest.totalFunded} Pi
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
+        {quest.status === "DRAFT" ? (
+          <Link className="nav-pill px-4 py-2 text-sm" href={`/quests/${quest.id}/edit`}>
+            Edit
+          </Link>
+        ) : null}
         <button
           className="key text-sm"
           type="button"

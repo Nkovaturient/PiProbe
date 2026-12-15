@@ -61,6 +61,11 @@ export default function QuestPage() {
       {message ? <p className="text-sm text-copper">{message}</p> : null}
       {mine && (quest.status === "DRAFT" || quest.status === "FUNDING") ? (
         <div className="flex flex-wrap gap-3">
+          {quest.status === "DRAFT" ? (
+            <Link className="nav-pill px-4 py-2 text-sm" href={`/quests/${quest.id}/edit`}>
+              Edit
+            </Link>
+          ) : null}
           <button
             className="key"
             type="button"
@@ -90,19 +95,30 @@ export default function QuestPage() {
         </div>
       ) : null}
       {mine && funded ? (
-        <Link className="key text-sm" href={`/quests/${quest.id}/review`}>
-          Review submissions
-        </Link>
+        <div className="space-y-2">
+          <p className="text-sm">Testers file their report on this page. Review submissions shows what they sent.</p>
+          <Link className="key text-sm" href={`/quests/${quest.id}/review`}>
+            Review submissions
+          </Link>
+        </div>
       ) : null}
-      {user && !mine && quest.status === "ACTIVE" ? (
-        <SubmissionForm
-          questId={quest.id}
-          existing={data.mySubmission?.status ?? null}
-          onDone={() => {
-            setMessage("Submission received.");
-            load();
-          }}
-        />
+      {quest.status === "ACTIVE" && !mine ? (
+        <section id="report" className="space-y-2">
+          <h2 className="text-xl">Report</h2>
+          <p className="text-sm">Write what you tested. A short or copied report is never paid.</p>
+          {user ? (
+            <SubmissionForm
+              questId={quest.id}
+              existing={data.mySubmission?.status ?? null}
+              onDone={() => {
+                setMessage("Submission received.");
+                load();
+              }}
+            />
+          ) : (
+            <p className="text-sm">Sign in with Pi to file this report.</p>
+          )}
+        </section>
       ) : null}
       {mine && quest.status === "ACTIVE" ? (
         <button
@@ -151,7 +167,6 @@ function SubmissionForm({
           .catch((err: unknown) => setError(err instanceof Error ? err.message : "Submit failed"));
       }}
     >
-      <h2 className="text-xl">Submit findings</h2>
       <textarea className="w-full border border-line bg-paper p-2" name="stepsDone" placeholder="Steps you followed" required rows={3} />
       <textarea className="w-full border border-line bg-paper p-2" name="issuesFound" placeholder="Issues you found" required rows={3} />
       <input className="w-full border border-line bg-paper p-2" name="freeText" placeholder="Anything else" />
