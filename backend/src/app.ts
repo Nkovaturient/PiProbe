@@ -14,6 +14,7 @@ import {
   cancelQuestPayment,
   closeQuest,
   createApp,
+  updateApp,
   createQuest,
   updateQuest,
   getQuest,
@@ -151,6 +152,14 @@ export async function buildApp() {
     const user = await requireDbUser(request.userId);
     const body = z.object({ name: z.string().min(2).max(60), url: z.string().min(8).max(300) }).parse(request.body);
     const appRow = await createApp(user, body);
+    return { app: { id: appRow.id, name: appRow.name, url: appRow.url, healthScore: appRow.healthScore } };
+  });
+
+  app.patch("/api/apps/:id", async (request) => {
+    const user = await requireDbUser(request.userId);
+    const { id } = z.object({ id: z.string() }).parse(request.params);
+    const body = z.object({ name: z.string().min(2).max(60), url: z.string().min(8).max(300) }).parse(request.body);
+    const appRow = await updateApp(user, id, body);
     return { app: { id: appRow.id, name: appRow.name, url: appRow.url, healthScore: appRow.healthScore } };
   });
 

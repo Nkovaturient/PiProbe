@@ -31,21 +31,26 @@ export function QuestDraftForm({ questId }: { questId?: string }) {
   const [deadline, setDeadline] = useState("");
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || editing) return;
     api<{ apps: AppRow[] }>("/api/apps")
       .then((data) => setApps(data.apps))
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Could not load apps"));
-  }, [user]);
+  }, [editing, user]);
 
   useEffect(() => {
     if (!editing || !user || !questId) return;
-    api<{ quest: QuestView }>(`/api/quests/${questId}`)
-      .then(({ quest }) => {
+    Promise.all([api<{ quest: QuestView }>(`/api/quests/${questId}`), api<{ apps: AppRow[] }>("/api/apps")])
+      .then(([questBody, appBody]) => {
+        const quest = questBody.quest;
         if (quest.developerId !== user.id || quest.status !== "DRAFT") {
           router.replace(`/quests/${quest.id}`);
           return;
         }
+        const match = appBody.apps.find((app) => app.id === quest.appId);
+        setApps(appBody.apps);
         setAppId(quest.appId);
+        setAppName(match?.name ?? quest.appName);
+        setAppUrl(match?.url ?? "");
         setTitle(quest.title);
         setInstructions(quest.instructions);
         setCategory(quest.category);
@@ -105,6 +110,11 @@ export function QuestDraftForm({ questId }: { questId?: string }) {
           body: JSON.stringify({ name: appName, url: appUrl }),
         });
         chosen = created.app.id;
+      } else {
+        const current = apps.find((app) => app.id === chosen);
+        if (current && (current.name !== appName.trim() || current.url !== appUrl.trim())) {
+          await api(`/api/apps/${chosen}`, { method: "PATCH", body: JSON.stringify({ name: appName, url: appUrl }) });
+        }
       }
       const body = JSON.stringify({
         appId: chosen,
@@ -152,7 +162,18 @@ export function QuestDraftForm({ questId }: { questId?: string }) {
         <div className="space-y-3">
           <label className="block text-sm">
             Existing app
-            <select value={appId} onChange={(event) => setAppId(event.target.value)}>
+            <select
+              value={appId}
+              onChange={(event) => {
+                const next = event.target.value;
+                setAppId(next);
+                const match = apps.find((app) => app.id === next);
+                if (match) {
+                  setAppName(match.name);
+                  setAppUrl(match.url);
+                }
+              }}
+            >
               <option value="">Create one below</option>
               {apps.map((app) => (
                 <option key={app.id} value={app.id}>

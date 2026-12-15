@@ -23,17 +23,32 @@ function poolOf(quest: Quest): string {
   return textMoney(units(quest.totalFunded) - units(quest.platformFee));
 }
 
-export async function createApp(owner: User, input: { name: string; url: string }) {
+function checkedAppUrl(raw: string): URL {
   let url: URL;
   try {
-    url = new URL(input.url);
+    url = new URL(raw);
   } catch {
     throw new HttpError(400, "App URL is invalid");
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") throw new HttpError(400, "App URL must be http or https");
+  return url;
+}
+
+export async function createApp(owner: User, input: { name: string; url: string }) {
+  const url = checkedAppUrl(input.url);
   const developer = await addRole(owner, "DEV");
   return prisma.app.create({
     data: { name: input.name.trim(), url: url.toString(), ownerId: developer.id },
+  });
+}
+
+export async function updateApp(owner: User, appId: string, input: { name: string; url: string }) {
+  const existing = await prisma.app.findUnique({ where: { id: appId } });
+  if (!existing || existing.ownerId !== owner.id) throw new HttpError(403, "That app is not yours");
+  const url = checkedAppUrl(input.url);
+  return prisma.app.update({
+    where: { id: existing.id },
+    data: { name: input.name.trim(), url: url.toString() },
   });
 }
 
