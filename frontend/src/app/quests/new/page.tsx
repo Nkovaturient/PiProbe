@@ -103,7 +103,7 @@ export default function NewQuestPage() {
 
   return (
     <form
-      className="viewport-page tray mx-auto flex max-w-xl flex-col gap-4 p-4"
+      className="viewport-page tray mx-auto flex w-full max-w-xl flex-col gap-4 p-4"
       onSubmit={(event) => {
         event.preventDefault();
         if (step < 2) next();
@@ -117,7 +117,7 @@ export default function NewQuestPage() {
       <div className="meter" role="progressbar" aria-valuemin={1} aria-valuemax={3} aria-valuenow={step + 1} aria-label="Quest form progress">
         <span style={{ width: `${((step + 1) / 3) * 100}%` }} />
       </div>
-      <ol className="flex gap-3 text-xs">
+      <ol className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
         {steps.map((label, index) => (
           <li key={label} className={index === step ? "font-semibold text-moss" : "text-ink/70"}>
             {index + 1}. {label}
@@ -171,7 +171,7 @@ export default function NewQuestPage() {
       ) : null}
       {step === 2 ? (
         <div className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
             <label className="text-sm">
               Tester spots
               <input value={slots} onChange={(event) => setSlots(event.target.value)} type="number" min={1} max={50} required />
@@ -190,7 +190,7 @@ export default function NewQuestPage() {
         </div>
       ) : null}
       {error ? <p className="text-sm text-copper">{error}</p> : null}
-      <div className="mt-auto flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {step > 0 ? (
           <button className="nav-pill px-4 py-2 text-sm" type="button" onClick={() => setStep((value) => value - 1)}>
             Back

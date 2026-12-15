@@ -35,9 +35,9 @@ export default function QuestPage() {
   const funded = quest.status === "FUNDED" || quest.status === "ACTIVE" || quest.status === "CLOSED";
 
   return (
-    <article className="viewport-page space-y-4">
+    <article className="viewport-page mx-auto max-w-3xl space-y-4">
       <header>
-        <h1 className="text-3xl">{quest.title}</h1>
+        <h1 className="text-2xl break-words sm:text-3xl">{quest.title}</h1>
         <div className="mt-3 flex flex-wrap gap-2">
           <Link href={`/apps/${quest.appId}`} className="glass-pill">
             <span>App</span>
@@ -60,7 +60,7 @@ export default function QuestPage() {
       <p className="tray whitespace-pre-wrap p-4 text-sm leading-6">{quest.instructions}</p>
       {message ? <p className="text-sm text-copper">{message}</p> : null}
       {mine && (quest.status === "DRAFT" || quest.status === "FUNDING") ? (
-        <div className="flex gap-3">
+        <div className="flex flex-wrap gap-3">
           <button
             className="key"
             type="button"

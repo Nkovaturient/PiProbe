@@ -28,10 +28,10 @@ export default function ScorecardPage() {
   })();
 
   return (
-    <article className="viewport-page tray mx-auto flex max-w-xl flex-col items-center gap-4 p-5 text-center">
-      <header className="flex flex-col items-center gap-3">
+    <article className="viewport-page tray mx-auto flex w-full max-w-xl flex-col items-center gap-4 p-4 text-center sm:p-5">
+      <header className="flex w-full flex-col items-center gap-3">
         <p className="text-xs font-semibold tracking-[0.16em] text-moss uppercase">Public health</p>
-        <h1 className="text-3xl">{card.app.name}</h1>
+        <h1 className="text-2xl break-words sm:text-3xl">{card.app.name}</h1>
         <p
           className="gauge text-2xl"
           style={{ ["--p" as string]: String(Math.max(0, Math.min(1, card.app.healthScore / 100))) }}

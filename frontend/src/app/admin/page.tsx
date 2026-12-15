@@ -23,7 +23,7 @@ export default function AdminPage() {
   if (error) return <p className="text-copper">{error}</p>;
   if (!data) return <p>Loading admin…</p>;
   return (
-    <div className="viewport-page space-y-6 text-sm">
+    <div className="viewport-page space-y-6 text-sm break-words">
       <h1 className="text-2xl">Admin</h1>
       <section>
         <h2 className="text-2xl">Ledger</h2>

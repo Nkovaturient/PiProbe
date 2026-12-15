@@ -13,7 +13,7 @@ export function Footer() {
     ...(user?.role.includes("ADMIN") ? [{ href: "/admin", label: "Admin" }] : []),
   ];
   return (
-    <footer className="footbar flex items-center justify-between gap-3 px-3 py-2 text-xs md:px-5">
+    <footer className="footbar flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-3 py-2 text-xs md:px-5">
       <a href="https://sandbox.minepi.com/mobile-app-ui/app/piprobe-kjvv">Open in the Pi Sandbox</a>
       <nav className="flex gap-3" aria-label="Legal">
         {links.map((link) => (

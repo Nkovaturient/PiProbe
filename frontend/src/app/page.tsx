@@ -64,16 +64,16 @@ export default function HomePage() {
   }, [drafts, loading]);
 
   return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] gap-3">
+    <div className="mx-auto grid w-full max-w-5xl gap-4">
       <ProbeArc />
-      <section className="tray flex min-h-0 flex-col p-3">
+      <section className="tray p-3 sm:p-4">
         <div className="flex flex-wrap gap-2">
           <Filter current={category} value="all" onChange={setCategory} />
           {QUEST_CATEGORIES.map((value) => (
             <Filter key={value} current={category} value={value} onChange={setCategory} />
           ))}
         </div>
-        <div className="mt-3 min-h-0 flex-1 overflow-auto" aria-busy={loading}>
+        <div className="mt-3" aria-busy={loading}>
           {loading ? (
             <ul className="grid gap-2 md:grid-cols-2" aria-label="Loading quests">
               {["a", "b", "c", "d"].map((id) => (
@@ -102,9 +102,9 @@ export default function HomePage() {
               {quests.map((quest) => (
                 <li key={quest.id} className="rounded-2xl border-2 border-ink bg-white shadow-[0_4px_0_#0c3f3a]">
                   <Link href={`/quests/${quest.id}`} className="block px-3 py-2">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="serif text-lg">{quest.title}</span>
-                      <span className="text-xs">{quest.rewardPerSlot} Pi each</span>
+                    <span className="flex items-start justify-between gap-2">
+                      <span className="serif min-w-0 text-lg break-words">{quest.title}</span>
+                      <span className="shrink-0 text-xs">{quest.rewardPerSlot} Pi each</span>
                     </span>
                     <span className="mt-1 block text-xs text-moss">
                       {quest.appName} · {questKindLabel(quest.category)} · {quest.slotsTaken} of {quest.slots} testers
@@ -148,11 +148,11 @@ function DraftCard({ quest, onChange }: { quest: QuestView; onChange: () => void
           {quest.rewardPerSlot} Pi each
         </p>
       </div>
-      <p className="mt-2 max-h-28 overflow-auto whitespace-pre-wrap text-sm leading-6">{quest.instructions}</p>
+      <p className="mt-2 whitespace-pre-wrap text-sm leading-6">{quest.instructions}</p>
       <p className="mt-2 text-sm">
         {quest.slots} testers · you pay {quest.totalFunded} Pi
       </p>
-      <div className="mt-3 flex gap-2">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           className="key text-sm"
           type="button"

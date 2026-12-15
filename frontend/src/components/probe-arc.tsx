@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import Link from "next/link";
 
-const DWELL_MS = 2200;
+const DWELL_MS = 2500;
 
 const stations = [
   {
@@ -155,9 +155,9 @@ export function ProbeArc() {
         id="arc-panel"
         role="tabpanel"
         aria-labelledby={`arc-tab-${station.id}`}
-        className="tray rise grid items-center gap-3 p-3 sm:grid-cols-[7.5rem_1fr]"
+        className="tray rise grid items-center gap-3 p-3 sm:grid-cols-[7.5rem_1fr] sm:p-4"
       >
-        <div className="mx-auto grid h-28 w-28 place-items-center rounded-full border-[2.5px] border-ink bg-[radial-gradient(circle_at_30%_25%,#fff,#d9fff6_40%,#7ed0c4)] shadow-[0_6px_0_#0c3f3a]">
+        <div className="mx-auto grid h-20 w-20 place-items-center rounded-full border-[2.5px] border-ink bg-[radial-gradient(circle_at_30%_25%,#fff,#d9fff6_40%,#7ed0c4)] shadow-[0_6px_0_#0c3f3a] sm:h-28 sm:w-28">
           <Mark id={station.id} large />
         </div>
         <div>
@@ -176,7 +176,7 @@ export function ProbeArc() {
               </button>
             )}
           </div>
-          <p className="serif mt-1 text-xl leading-snug md:text-2xl">{station.line}</p>
+          <p className="serif mt-1 text-lg leading-snug sm:text-xl md:text-2xl">{station.line}</p>
           <Link href={station.href} className="key mt-3 text-sm">
             {station.cta}
           </Link>
@@ -187,7 +187,7 @@ export function ProbeArc() {
 }
 
 function Mark({ id, large }: { id: (typeof stations)[number]["id"]; large?: boolean }) {
-  const size = large ? 64 : 28;
+  const size = large ? 48 : 22;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>
       {id === "escrow" ? <Escrow /> : null}

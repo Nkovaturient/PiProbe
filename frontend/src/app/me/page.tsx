@@ -9,7 +9,7 @@ export default function MePage() {
 
   if (loading) {
     return (
-      <div className="viewport-page tray mx-auto flex max-w-3xl flex-col justify-center gap-4 p-5" aria-busy="true" aria-label="Loading standing">
+      <div className="viewport-page tray mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-5" aria-busy="true" aria-label="Loading standing">
         <span className="skel h-8 w-40" />
         <div className="flex gap-6">
           <span className="skel skel-round h-24 w-24" />
@@ -24,12 +24,12 @@ export default function MePage() {
   const cap = maxRewardForLevel(user.level);
 
   return (
-    <article className="viewport-page tray mx-auto flex max-w-3xl flex-col justify-center gap-6 p-5">
+    <article className="viewport-page tray mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-5">
       <header>
         <p className="text-xs font-semibold tracking-[0.16em] text-moss uppercase">Standing</p>
-        <h1 className="text-3xl">{user.piUsername}</h1>
+        <h1 className="text-2xl break-words sm:text-3xl">{user.piUsername}</h1>
       </header>
-      <div className="flex flex-wrap gap-6">
+      <div className="grid grid-cols-3 gap-2 sm:gap-6">
         <Gauge label="Level" value={user.level} max={3} hint={cap ? `up to ${cap} Pi` : "no cap"} />
         <Gauge label="Reputation" value={user.reputation} max={30} />
         <Gauge label="Streak" value={user.streak} max={7} hint={user.streak === 1 ? "day" : "days"} />
@@ -46,7 +46,7 @@ function Gauge({ label, value, max, hint }: { label: string; value: number; max:
   return (
     <div className="grid justify-items-center gap-2">
       <div className="gauge" style={{ ["--p" as string]: String(p) }} role="img" aria-label={`${label} ${value}`}>
-        <span className="grid h-12 w-12 place-items-center rounded-full bg-white text-lg font-semibold">{value}</span>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-white text-base font-semibold sm:h-12 sm:w-12 sm:text-lg">{value}</span>
       </div>
       <p className="text-center text-xs font-semibold tracking-wide uppercase">
         {label}

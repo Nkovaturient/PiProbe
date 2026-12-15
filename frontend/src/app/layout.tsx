@@ -36,12 +36,12 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body className={`${outfit.variable} ${fraunces.variable} h-dvh`}>
+      <body className={`${outfit.variable} ${fraunces.variable} min-h-dvh`}>
         <SessionProvider>
           <PiScript />
-          <div className="flex h-dvh flex-col">
+          <div className="flex min-h-dvh flex-col">
             <Header />
-            <main className="min-h-0 flex-1 overflow-hidden px-3 py-3 md:px-5">{children}</main>
+            <main className="min-w-0 flex-1 px-3 py-3 md:px-5">{children}</main>
             <Footer />
           </div>
         </SessionProvider>
