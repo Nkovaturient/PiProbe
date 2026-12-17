@@ -168,11 +168,25 @@ export async function approveQuestPayment(user: User, paymentId: string, questId
     const network = asPiNetwork(quest.network);
     const payment = await getPlatformPayment(network, paymentId);
     assertU2A(user, quest, payment);
-    if (quest.paymentId && quest.paymentId !== paymentId) throw new HttpError(409, "Quest already has a payment");
+    let attached = quest.paymentId;
+    if (attached && attached !== paymentId) {
+      const previous = await getPlatformPayment(network, attached);
+      if (previous.status.developer_completed || previous.transaction?.txid) {
+        throw new HttpError(409, "Quest already has a payment");
+      }
+      if (!previous.status.cancelled && !previous.status.user_cancelled) {
+        try {
+          await cancelPlatformPayment(network, attached);
+        } catch (error) {
+          if (error instanceof HttpError && error.status === 503) throw error;
+        }
+      }
+      attached = null;
+    }
     if (quest.status !== "DRAFT" && quest.status !== "FUNDING" && quest.status !== "ACTIVE") {
       throw new HttpError(409, "Quest is not waiting for funding");
     }
-    if (!quest.paymentId) {
+    if (!attached) {
       await prisma.quest.update({ where: { id: quest.id }, data: { paymentId, status: "FUNDING" } });
       logPayment({ paymentId, questId: quest.id, status: "FUNDING" });
     }
