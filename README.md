@@ -2,7 +2,7 @@
   <img src="frontend/public/logo.png" alt="Probe" width="220" height="240" />
 </p>
 
-<h1 align="center">Probe</h1>
+<!-- <h1 align="center">Probe</h1> -->
 
 <p align="center">
   <strong>Test Pi apps. Earn real Pi. Quality checks for the Pi app economy. Real feedback, before real launch.</strong><br />
@@ -17,11 +17,6 @@
   <img src="https://img.shields.io/badge/Prisma-Postgres-2D3748?style=for-the-badge&logo=prisma&logoColor=white" alt="Prisma" />
   <img src="https://img.shields.io/badge/License-PiOS-1c1712?style=for-the-badge" alt="PiOS" />
 </p>
-
----
-
-> **Field rule:** *Never trust the browser for money.*  
-> Approve and complete every Pi payment on the server, against your own ledger — not against what the client claims.  
 
 
 ## Signal strip
@@ -100,7 +95,7 @@ Incomplete payments are recovered on the next sign-in and by the 15-minute job. 
 
 ## System design
 
-Monorepo: `frontend` (Next.js) · `backend` (Fastify) · `shared` (money, ledger, reputation, types). `@piprobe/shared` exposes `src/client.ts` to the browser so the UI does not import `node:crypto`.
+Monorepo: `frontend` (Next.js) · `backend` (Fastify) · `shared` (money, ledger, reputation, types). `@probe/shared` exposes `src/client.ts` to the browser so the UI does not import `node:crypto`.
 
 ```mermaid
 flowchart LR
@@ -116,7 +111,7 @@ flowchart LR
   subgraph Core
     API[Fastify :4000]
     Jobs[Jobs · 15m]
-    Shared["@piprobe/shared"]
+    Shared["@probe/shared"]
   end
 
   subgraph Data
@@ -184,7 +179,7 @@ streak     → +1 day with an approval on the next UTC day; clears after a misse
 
 ## Local probe (engineers)
 
-1. Copy names from `.env.example` into `piprobe/.env`. Never commit that file. Prisma connects with `DIRECT_URL` (Supabase session pooler, `*.pooler.supabase.com`, port `5432`). `DATABASE_URL` must be set; the same URL is fine.
+1. Copy names from `.env.example` into `probe/.env`. Never commit that file. Prisma connects with `DIRECT_URL` (Supabase session pooler, `*.pooler.supabase.com`, port `5432`). `DATABASE_URL` must be set; the same URL is fine.
 2. `npx prisma migrate deploy --schema backend/prisma/schema.prisma`
 3. `npm run dev` → UI `http://localhost:3000`, API port `4000`. Next proxies `/api` and forwards `Set-Cookie`.
 4. Sandbox development URL stays `http://localhost:3000`. `NEXT_PUBLIC_PI_SANDBOX=true`. Open the [Pi Sandbox](https://sandbox.minepi.com/mobile-app-ui/app/piprobe-kjvv), sign in, and create a draft.
@@ -218,7 +213,7 @@ A Staging app is not a Production app. Mainnet payments use the Production key a
 ## Repo map
 
 ```text
-piprobe/
+probe/
 ├── frontend/          Next.js App Router · Pi SDK · quest UI · scorecards
 ├── backend/           Fastify · Prisma · Pi U2A/A2U · jobs · AI reports
 ├── shared/            Money · ledger · reputation · domain types
