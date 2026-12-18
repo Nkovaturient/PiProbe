@@ -49,7 +49,7 @@ export async function settleRefund(questId: string): Promise<"not_needed" | "wai
       );
       paymentId = hanging?.identifier ?? (await createA2UPayment(network, {
         amount: Number(amount),
-        memo: "PiProbe refund",
+        memo: "Probe refund",
         metadata: { questId, purpose: "refund" },
         uid: quest.developer.piUid,
       }));

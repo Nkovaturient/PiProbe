@@ -76,7 +76,7 @@ async function reportIncomplete(payment: PiPayment | null) {
 }
 
 export async function signInWithPi() {
-  const { auth, incomplete } = await authenticatePi("Open PiProbe in the Pi Sandbox to sign in.");
+  const { auth, incomplete } = await authenticatePi("Open Probe in the Pi Sandbox to sign in.");
   const session = await api<{ user: PublicUser }>("/api/auth/session", {
     method: "POST",
     body: JSON.stringify({ accessToken: auth.accessToken }),
@@ -106,7 +106,7 @@ export async function fundQuest(quest: {
   }
   const blocked = fundingSessionBlock(current.network, sandbox);
   if (blocked) return Promise.reject(new Error(blocked));
-  const { incomplete } = await authenticatePi("Open PiProbe in the Pi Sandbox to fund a quest.");
+  const { incomplete } = await authenticatePi("Open Probe in the Pi Sandbox to fund a quest.");
   await reportIncomplete(incomplete);
   return new Promise<void>((resolve, reject) => {
     const fail = (error: unknown) => {
@@ -116,7 +116,7 @@ export async function fundQuest(quest: {
       window.Pi?.createPayment(
         {
           amount: Number(quest.totalFunded),
-          memo: `PiProbe ${quest.title}`.slice(0, 100),
+          memo: `Probe ${quest.title}`.slice(0, 100),
           metadata: { questId: quest.id },
         },
         {
@@ -142,7 +142,7 @@ export async function fundQuest(quest: {
       const message = error instanceof Error ? error.message : "Payment failed";
       fail(
         message.includes('"payments" scope')
-          ? new Error("Approve payments for PiProbe in the Pi prompt, then fund again.")
+          ? new Error("Approve payments for Probe in the Pi prompt, then fund again.")
           : error,
       );
     }

@@ -41,12 +41,12 @@ export function Header() {
           <Link href="/" className="flex min-w-0 items-center gap-2.5">
             <span className="relative block h-12 w-[3.9rem] shrink-0 overflow-hidden rounded-2xl border-[2.5px] border-ink bg-white shadow-[0_3px_0_#0c3f3a] md:h-16 md:w-[5.2rem]">
               <img
-                src="/logo.jpg"
+                src="/logo.png"
                 alt=""
                 className="absolute left-1/2 top-0 w-[121%] max-w-none -translate-x-1/2 -translate-y-[12.6%]"
               />
             </span>
-            <span className="serif truncate text-xl leading-none">PiProbe</span>
+            <span className="serif truncate text-xl leading-none">Probe</span>
           </Link>
         </div>
         <nav className="hidden items-center justify-center gap-2 md:flex" aria-label="Primary">

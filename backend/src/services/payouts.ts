@@ -39,7 +39,7 @@ export async function paySubmission(submissionId: string): Promise<Payout> {
         hanging?.identifier ??
         (await createA2UPayment(network, {
           amount: Number(amount),
-          memo: "PiProbe reward",
+          memo: "Probe reward",
           metadata: { submissionId },
           uid: submission.tester.piUid,
         }));

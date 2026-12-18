@@ -114,7 +114,7 @@ export function ProbeArc() {
   }
 
   return (
-    <section className="space-y-3" aria-label="How PiProbe works">
+    <section className="space-y-3" aria-label="How Probe works">
       <div
         className="rail"
         role="tablist"

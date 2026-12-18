@@ -2,7 +2,7 @@ export default function PrivacyPage() {
   return (
     <article className="viewport-page mx-auto max-w-2xl space-y-4 text-sm leading-6">
       <h1 className="text-3xl">Privacy</h1>
-      <p>PiProbe is operated by Neha Kumari, Pioneer @nkqwerty711.</p>
+      <p>Probe is operated by Neha Kumari, Pioneer @nkqwerty711.</p>
       <p>
         We store the Pi uid and username returned by Pi Platform /me, and the wallet address only after you grant the
         wallet_address scope. The access token is checked at sign-in and is not stored. We never ask for your Pi
@@ -10,7 +10,7 @@ export default function PrivacyPage() {
       </p>
       <p>
         We also store the apps and quests you create, submission text and ratings, reputation, level, streak, payment
-        ids, transaction ids, and ledger rows. Quest Pi sits in the PiProbe app wallet until a tester is paid or the
+        ids, transaction ids, and ledger rows. Quest Pi sits in the Probe app wallet until a tester is paid or the
         unused balance is returned to the developer.
       </p>
       <p>

@@ -23,13 +23,13 @@ function metadataBase(): URL {
 
 export const metadata: Metadata = {
   metadataBase: metadataBase(),
-  title: "PiProbe",
+  title: "Probe",
   description: "Paid testing quests for Pi apps.",
-  icons: { icon: "/logo.jpg", apple: "/logo.jpg" },
+  icons: { icon: "/logo.png", apple: "/logo.png" },
   openGraph: {
-    title: "PiProbe",
+    title: "Probe",
     description: "Paid testing quests for Pi apps.",
-    images: ["/logo.jpg"],
+    images: ["/logo.png"],
   },
 };
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="frontend/public/logo.jpg" alt="PiProbe" width="220" height="240" />
+  <img src="frontend/public/logo.png" alt="Probe" width="220" height="240" />
 </p>
 
-<h1 align="center">PiProbe</h1>
+<h1 align="center">Probe</h1>
 
 <p align="center">
   <strong>Test Pi apps. Earn real Pi. Quality checks for the Pi app economy. Real feedback, before real launch.</strong><br />
@@ -40,7 +40,7 @@
 ## Three roles, one surface
 
 <p align="center">
-  <img src="frontend/public/banner.png" alt="PiProbe — probe the surface, verify the signal" width="100%" />
+  <img src="frontend/public/banner.png" alt="Probe — probe the surface, verify the signal" width="100%" />
 </p>
 
 
@@ -232,7 +232,7 @@ piprobe/
 
 Source shared with unaffiliated developers for Pi Network use follows **[PiOS](https://github.com/pi-apps/PiOS)** (see `LICENSE`). Hosted service use for Pioneers is under `/terms` and `/privacy`.
 
-Pi Network marks belong to their owners. PiProbe is an independent app.
+Pi Network marks belong to their owners. Probe is an independent app.
 
 ---
 

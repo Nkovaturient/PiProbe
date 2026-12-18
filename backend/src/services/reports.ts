@@ -56,7 +56,7 @@ async function callModel(model: string, prompt: string, key: string): Promise<st
         {
           role: "system",
           content:
-            "You write PiProbe quest reports. Return JSON only with keys summary, themes, recommendedActions, healthDelta. themes items have issue, frequency, severity (low, medium, or high). Do not include tester names or identifying quotes. healthDelta is a number from -10 to 10.",
+            "You write Probe quest reports. Return JSON only with keys summary, themes, recommendedActions, healthDelta. themes items have issue, frequency, severity (low, medium, or high). Do not include tester names or identifying quotes. healthDelta is a number from -10 to 10.",
         },
         { role: "user", content: prompt },
       ],
